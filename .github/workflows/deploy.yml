@@ -5,12 +5,13 @@ on:
     branches: [main]
   schedule:
     # Aimed at ~10:00 ET and ~16:30 ET on weekdays (an EDT and an EST cron per
-    # slot — cron is UTC). GitHub has been starting these 3–6 h late, so the gate
-    # classifies each run by when it actually starts, not by which cron fired.
-    - cron: '0 14 * * 1-5'
-    - cron: '0 15 * * 1-5'
-    - cron: '30 20 * * 1-5'
-    - cron: '30 21 * * 1-5'
+    # slot — cron is UTC). Off the hour/half-hour, where GitHub's queue is worst;
+    # it has still started these 3–18 h late, so the gate classifies each run by
+    # when it actually starts, not by which cron fired.
+    - cron: '7 14 * * 1-5'
+    - cron: '7 15 * * 1-5'
+    - cron: '37 20 * * 1-5'
+    - cron: '37 21 * * 1-5'
   workflow_dispatch:
 
 permissions:
@@ -30,20 +31,19 @@ jobs:
           if [ "${{ github.event_name }}" = push ]; then mode=reuse
           elif [ "${{ github.event_name }}" != schedule ]; then mode=close
           else
-            # New York time-of-day buckets, not narrow windows: a window skipped
-            # every run from Oct 19 to Nov 7 2026 while reporting green.
+            # Never skip: crons arriving after midnight ET used to, and whole days
+            # went unpublished (Oct–Nov and Dec 1–3 2026). Outside market hours is
+            # the last close; snapshot.mjs reuses it if already published.
             t=$((10#$(TZ=America/New_York date +%H%M)))
-            if   [ "$(TZ=America/New_York date +%u)" -ge 6 ]; then mode=skip
-            elif [ $t -ge 1625 ]; then mode=close   # a second close run the same day reuses (snapshot.mjs)
-            elif [ $t -ge 930 ];  then mode=open    # intraday: quotes/F&G/BTC refresh, candles reuse
-            else mode=skip; fi                     # pre-open: last evening's close is still current
+            if [ "$(TZ=America/New_York date +%u)" -le 5 ] && [ $t -ge 930 ] && [ $t -lt 1625 ]; then
+              mode=open    # intraday: quotes/F&G/BTC refresh, candles reuse
+            else mode=close; fi
           fi
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
           echo "snapshot mode: $mode"
 
   build-and-deploy:
     needs: gate
-    if: needs.gate.outputs.mode != 'skip'
     runs-on: ubuntu-latest
     # queue rather than cancel, so a push never kills a snapshot run mid-fetch
     concurrency:
@@ -51,11 +51,11 @@ jobs:
       cancel-in-progress: false
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.retry.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -73,11 +73,21 @@ jobs:
           TWELVEDATA_API_KEY: ${{ secrets.TWELVEDATA_API_KEY }}
       - run: npm run build
 
-      - uses: actions/configure-pages@v4
+      - uses: actions/configure-pages@v6
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
 
-      - uses: actions/deploy-pages@v4
+      # deploy-pages looks the artifact up by listing the run's artifacts, and a
+      # fresh upload isn't always listed yet ("No artifacts named github-pages",
+      # 11 failed runs Nov–Dec 2026). Wait, then retry once.
+      - run: sleep 15
+      - uses: actions/deploy-pages@v5
         id: deployment
+        continue-on-error: true
+      - if: steps.deployment.outcome == 'failure'
+        run: sleep 60
+      - uses: actions/deploy-pages@v5
+        id: retry
+        if: steps.deployment.outcome == 'failure'

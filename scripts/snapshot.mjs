@@ -25,11 +25,12 @@ if (LIVE_URL) {
 }
 const publish = (snap) => writeFileSync(OUT, JSON.stringify(snap));
 
-// Each slot has two crons and both now run: the second scheduled close of the
-// same New York day republishes instead of spending a second fresh run.
-const nyDate = (ms) => new Date(ms).toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+// Each slot has two crons, and a late one may start after midnight ET: a second
+// scheduled close of the same session republishes instead of spending a fresh
+// run. A session day runs 16:25 → 16:25 New York, so shift the clock back.
+const sessionDay = (ms) => new Date(ms - (16 * 60 + 25) * 60_000).toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
 if (mode === 'close' && process.env.GITHUB_EVENT_NAME === 'schedule'
-    && live?.mode === 'close' && nyDate(live.generatedAt) === nyDate(Date.now())) mode = 'reuse';
+    && live?.mode === 'close' && sessionDay(live.generatedAt) === sessionDay(Date.now())) mode = 'reuse';
 
 if (mode === 'reuse' || !fhKey) {
   if (live) { publish(live); console.log(`snapshot.json: republished ${live.mode} snapshot`); }
