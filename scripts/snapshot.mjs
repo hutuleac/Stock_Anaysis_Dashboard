@@ -29,7 +29,8 @@ const publish = (snap) => writeFileSync(OUT, JSON.stringify(snap));
 // scheduled close of the same session republishes instead of spending a fresh
 // run. A session day runs 16:25 → 16:25 New York, so shift the clock back.
 const sessionDay = (ms) => new Date(ms - (16 * 60 + 25) * 60_000).toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
-if (mode === 'close' && process.env.GITHUB_EVENT_NAME === 'schedule'
+// SNAPSHOT_TIMED: cron or pinger (mode picked by clock) — a manual 'close' always refetches.
+if (mode === 'close' && process.env.SNAPSHOT_TIMED === 'true'
     && live?.mode === 'close' && sessionDay(live.generatedAt) === sessionDay(Date.now())) mode = 'reuse';
 
 if (mode === 'reuse' || !fhKey) {
