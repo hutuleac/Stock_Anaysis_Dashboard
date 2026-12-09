@@ -2,6 +2,15 @@
 
 All notable changes to the Stock Analysis Dashboard. Newest first. The version badge in the app header is read from `package.json`: the minor number moves for each feature round, and patch releases don't change the badge.
 
+## v0.32 (2026-12-09): better AI prompts, on every screen
+
+- **The four stock prompts are rewritten** for a months-to-years horizon (they were written for swing trades). Each one explains how to read the dashboard's scores, asks the AI to check the live price first, separate your data from web findings with dated sources, and answer phone-first: a bold verdict, then bullets. Trade Setup Review is now Entry Plan and News Catalyst Scan is now News Scan (#85).
+- **Pick the prompt on mobile**: a dropdown in the bottom bar of an expanded stock; Copy and Share both use it (#85).
+- **Rank watchlist with AI**: one prompt with every shown stock, asking which 3 to add to now, which to wait on, which to drop, and where risks overlap (#85).
+- **ETF prompts**: Copy for AI and Share in the expanded ETF row, covering costs, cheaper funds on the same index and overlap (#85).
+- **The stock prompt carries more**: the Long-Term status with Quality and Timing, revenue history, P/E and P/S vs their own 5-year median, and the score trend over about 30 days (#85).
+- Prompts you never edited upgrade automatically; edited ones are kept (reset in Settings to get the new version).
+
 ## v0.31.1 (2026-11-07): lighter page, holidays, cleanup
 
 - **The page loads lighter**: the price chart and its library load when you first open a row, not with the page. Main bundle 569 → 390 KB (#81).
