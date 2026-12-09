@@ -4,15 +4,20 @@ on:
   push:
     branches: [main]
   schedule:
-    # Aimed at ~10:00 ET and ~16:30 ET on weekdays (an EDT and an EST cron per
-    # slot — cron is UTC). Off the hour/half-hour, where GitHub's queue is worst;
-    # it has still started these 3–18 h late, so the gate classifies each run by
-    # when it actually starts, not by which cron fired.
-    - cron: '7 14 * * 1-5'
-    - cron: '7 15 * * 1-5'
-    - cron: '37 20 * * 1-5'
-    - cron: '37 21 * * 1-5'
+    # Backup only: GitHub starts these hours late or drops them (Dec 7 2026: none
+    # ran; Monday's close landed Tue 01:53 ET). The reliable clock is an external
+    # pinger (cron-job.org) calling workflow_dispatch with mode=auto — see README.
+    # Every 30 min across the session in both EDT and EST; odd minutes dodge the
+    # top-of-hour queue. Late arrivals are classified by the gate, and repeats
+    # after the close dedupe to reuse (zero calls).
+    - cron: '17,47 13-21 * * 1-5'
   workflow_dispatch:
+    inputs:
+      mode:
+        description: 'auto = pick by New York time (what the pinger sends); close = full fresh fetch'
+        default: close
+        type: choice
+        options: [close, auto]
 
 permissions:
   contents: read
@@ -29,7 +34,7 @@ jobs:
         run: |
           # push → republish the live snapshot; manual run → fresh close snapshot
           if [ "${{ github.event_name }}" = push ]; then mode=reuse
-          elif [ "${{ github.event_name }}" != schedule ]; then mode=close
+          elif [ "${{ github.event_name }}" = workflow_dispatch ] && [ "${{ inputs.mode }}" != auto ]; then mode=close
           else
             # Never skip: crons arriving after midnight ET used to, and whole days
             # went unpublished (Oct–Nov and Dec 1–3 2026). Outside market hours is
@@ -68,6 +73,7 @@ jobs:
       - run: node scripts/snapshot.mjs
         env:
           SNAPSHOT_MODE: ${{ needs.gate.outputs.mode }}
+          SNAPSHOT_TIMED: ${{ github.event_name == 'schedule' || inputs.mode == 'auto' }}
           LIVE_URL: https://hutuleac.github.io/Stock_Anaysis_Dashboard/snapshot.json
           FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
           TWELVEDATA_API_KEY: ${{ secrets.TWELVEDATA_API_KEY }}
