@@ -2,6 +2,12 @@
 
 All notable changes to the Stock Analysis Dashboard. Newest first. The version badge in the app header is read from `package.json`: the minor number moves for each feature round, and patch releases don't change the badge.
 
+## v0.32.1 (2026-12-09): snapshots on time
+
+- **Intraday updates actually happen.** GitHub started the scheduled snapshot runs 3–18 h late or not at all (none during market hours Dec 7–9; Monday's close landed Tuesday 01:53 ET), so the site looked 1–2 days old. The workflow now accepts an external trigger (`mode=auto`, picked by New York time), meant for a free cron-job.org job every 20 min during the session; setup is in the README. GitHub's own schedule stays as a backup, every 30 min instead of 4 times a day (#86).
+- **Budget:** ~40 Finnhub calls per intraday update and no TwelveData calls; extra runs after the close reuse it at zero calls.
+- Old build artifacts and a stale local snapshot were deleted.
+
 ## v0.32 (2026-12-09): better AI prompts, on every screen
 
 - **The four stock prompts are rewritten** for a months-to-years horizon (they were written for swing trades). Each one explains how to read the dashboard's scores, asks the AI to check the live price first, separate your data from web findings with dated sources, and answer phone-first: a bold verdict, then bullets. Trade Setup Review is now Entry Plan and News Catalyst Scan is now News Scan (#85).
