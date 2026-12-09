@@ -135,3 +135,17 @@ describe('DEFAULT_TEMPLATES', () => {
     }
   });
 });
+
+describe('v0.32 prompts', () => {
+  it('snapshot carries the Long-Term line, n/a without data', () => {
+    expect(buildStockSnapshot({ symbol: 'X' }, {}, {})).toMatch(/LONG-TERM: .*quality n\/a/);
+    const s = buildStockSnapshot({ symbol: 'X' }, { qualityScore: { total: 72, label: 'GOOD' }, timingScore: { total: 40, label: 'WEAK' } }, {});
+    expect(s).toContain('quality 72/100 (GOOD)');
+    expect(s).toContain('timing 40/100 (WEAK)');
+  });
+  it('current defaults differ from legacy bodies, so the store upgrade is a real change', async () => {
+    const { LEGACY_PROMPT_BODIES } = await import('../src/lib/legacyPrompts.js');
+    expect(LEGACY_PROMPT_BODIES).toHaveLength(4);
+    for (const t of DEFAULT_TEMPLATES) expect(LEGACY_PROMPT_BODIES).not.toContain(t.body);
+  });
+});

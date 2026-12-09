@@ -1,11 +1,16 @@
 // AI prompt templates — user-editable, seeded from DEFAULT_TEMPLATES.
 import { DEFAULT_TEMPLATES } from '../export.js';
+import { LEGACY_PROMPT_BODIES } from '../legacyPrompts.js';
 
 function loadTemplates() {
   try {
     const saved = localStorage.getItem('promptTemplates');
     const parsed = saved ? JSON.parse(saved) : null;
-    if (Array.isArray(parsed) && parsed.length) return parsed;
+    // Unedited old defaults pick up the current shipped body (and name); user edits are kept.
+    if (Array.isArray(parsed) && parsed.length) return parsed.map(t => {
+      const shipped = DEFAULT_TEMPLATES.find(d => d.id === t.id);
+      return shipped && LEGACY_PROMPT_BODIES.includes(t.body) ? { ...shipped } : t;
+    });
   } catch { /* noop */ }
   return DEFAULT_TEMPLATES.map(t => ({ ...t }));
 }
