@@ -3,6 +3,8 @@
   import { onMount } from 'svelte';
   import { getEtfs, addEtf, removeEtf, getEtfProxyData, getEtfSpyCloses, getUniqueProxies, getEtfExpandRequest, clearEtfExpandRequest } from '../stores/etflist.svelte.js';
   import { computeEtfSignals, generateEtfThesis } from '../etf.js';
+  import { buildEtfPrompt } from '../export.js';
+  import { copyText } from '../clipboard.js';
   import { searchCatalog } from '../etfCatalog.js';
   import { tooltip as tipAction } from '../actions/tooltip.js';
   import { TIPS } from '../tooltipDefs.js';
@@ -21,6 +23,14 @@
 
   let sortBy = $state('rs3m');          // 'rs3m' | 'entry' | 'exit'
   let expanded = $state(null);           // ucits ticker of the expanded row
+  let copied = $state(null);             // { ucits, ok, text } — text kept on failure for manual select+copy
+  const canShare = typeof navigator !== 'undefined' && !!navigator.share;
+  async function copyEtf(etf) {
+    const text = buildEtfPrompt(etf, etf.sig);
+    const ok = await copyText(text);
+    copied = { ucits: etf.ucits, ok, text };
+    if (ok) setTimeout(() => { if (copied?.ucits === etf.ucits) copied = null; }, 1500);
+  }
   let showAdd = $state(false);
   let newEtf = $state({ ucits: '', proxy: '', name: '', isin: '', ter: '', category: '' });
   let addError = $state('');
@@ -253,6 +263,20 @@
       </div>
     {/if}
     <PriceChart symbol={etf.proxy} />
+    <div class="flex justify-end gap-1 mt-3">
+      <button class="text-[13px] px-3 py-1.5 rounded-lg bg-surface-700 border border-border text-text-secondary hover:text-text-primary"
+        onclick={() => copyEtf(etf)}
+      >{copied?.ucits === etf.ucits ? (copied.ok ? 'Copied ✓' : 'Copy failed') : '🤖 Copy for AI'}</button>
+      {#if canShare}
+        <button class="text-[13px] px-2.5 py-1.5 rounded-lg bg-surface-700 border border-border" title="Share prompt"
+          onclick={() => navigator.share({ title: `${etf.ucits} — AI analysis prompt`, text: buildEtfPrompt(etf, etf.sig) }).catch(() => {})}
+        >📤</button>
+      {/if}
+    </div>
+    {#if copied?.ucits === etf.ucits && !copied.ok}
+      <textarea readonly class="w-full h-40 mt-2 text-[12px] p-2 rounded bg-surface-900 border border-border text-text-secondary"
+        onfocus={(e) => e.currentTarget.select()}>{copied.text}</textarea>
+    {/if}
   {/snippet}
 
   {#if isMobile}

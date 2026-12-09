@@ -3,11 +3,16 @@
 // Pure logic, display-only: reads data already on the ticker object,
 // no API calls, nothing here feeds computeScore or the setup engines.
 import { computeScore, getDaysToEarnings } from './scoring.js';
-import { computePEG } from './valuation.js';
+import { computePEG, valuationVsHistory } from './valuation.js';
 import { pct52wRange } from './indicators.js';
 import { computeDipRadar } from './dip.js';
+import { buildLongTermSetup } from './longTermSetup.js';
 
 const NA = 'n/a';
+// Shared by every template: how to read the snapshot, and the answer shape (phone-first).
+const CONTEXT = `How to read it: I invest on a months-to-years horizon. DASHBOARD SCORE is 0–100 (≥72 strong long, ≤28 strong short) weighted 55% fundamentals / 35% technicals / 10% sentiment. LONG-TERM is a quality gate (0–100, ≥60 passes) × entry timing (0–100, ≥70 strong). Setup and dip scores are 0–10 with readiness WAIT < WATCH < SOON < ACT. The data is cached and may be a day old — check the live price first and say if it moved materially.`;
+const FORMAT = `Answer format (I read this on my phone): start with a one-line verdict in bold, then short bullets, under 300 words. Mark what came from my snapshot vs. what you found online, give sources with dates, and say "unknown" rather than guess.`;
+
 function num(v) { return typeof v === 'number' && Number.isFinite(v) ? v : null; }
 function fmt(v, suffix = '') { const n = num(v); return n === null ? NA : `${n}${suffix}`; }
 function fmtSigned(v, suffix = '%') { const n = num(v); return n === null ? NA : `${n > 0 ? '+' : ''}${n}${suffix}`; }
@@ -35,7 +40,7 @@ function setupLine(name, su) {
   return `${name} ${fmt(su.score)}/10 (${su.readiness ?? NA}${eta})`;
 }
 
-export function buildStockSnapshot(ticker, d, marketCtx) {
+export function buildStockSnapshot(ticker, d, marketCtx, scoreHistory = []) {
   const symbol = ticker?.symbol ?? '?';
   const q = d?.quote?.data ?? {};
   const m = d?.metrics?.data?.metric ?? {};
@@ -62,6 +67,8 @@ export function buildStockSnapshot(ticker, d, marketCtx) {
   )[0] ?? null) : null;
   const fg = num(marketCtx?.fearGreedValue);
   const days = getDaysToEarnings(d?.earnings);
+  const t = d?.timingScore, qs = d?.qualityScore;
+  const lt = d ? buildLongTermSetup(t ?? null, qs ?? null, { fearGreed: fg, creditStress: marketCtx?.macro?.creditStress ?? null }) : null;
 
   const lines = [
     `=== ${symbol}${ticker?.name ? ` — ${ticker.name}` : ''}${ticker?.sector ? ` (${ticker.sector})` : ''} ===`,
@@ -76,12 +83,92 @@ export function buildStockSnapshot(ticker, d, marketCtx) {
     `FUNDAMENTALS: P/E ${fmt(pe)} · PEG ${peg !== null ? Math.round(peg * 10) / 10 : NA} · EPS growth ${fmtSigned(eps)} · Rev growth ${fmtSigned(m.revenueGrowthTTMYoy)} · Net margin ${fmt(m.netProfitMarginTTM, '%')} · P/S ${fmt(m.psTTM)} · Div yield ${fmt(m.dividendYieldIndicatedAnnual, '%')}`,
     `REL. STRENGTH vs SPY: 1M ${fmtSigned(d?.rs?.rs1m)} · 3M ${fmtSigned(d?.rs?.rs3m)}`,
     `SMART MONEY: insider MSPR ${fmtSigned(sm?.mspr3m, '')} · analysts ${fmt(buyPct, '% buy')}${sm?.rec?.deteriorating === true ? ' (deteriorating)' : ''}`,
+    `LONG-TERM: ${lt?.status ?? NA} · quality ${fmt(qs?.total)}/100 (${qs?.label ?? NA}) · timing ${fmt(t?.total)}/100 (${t?.label ?? NA})${lt?.reasons?.[0] ? ` — ${lt.reasons[0]}` : ''}`,
     `DIP SCORE: ${dipHit ? `${dipHit.score}/10 (${dipHit.readiness})` : 'none (no qualifying dip)'}`,
     `MARKET CONTEXT: vol proxy ${fmt(marketCtx?.vixPrice)} · Fear&Greed ${fg !== null ? `${fg} (${fgZone(fg)})` : NA} · ${marketCtx?.spyDowntrend === true ? 'SPY downtrend' : marketCtx?.spyDowntrend === false ? 'SPY uptrend' : `SPY trend ${NA}`}`,
     `EARNINGS: ${days !== null ? `in ${days} days` : NA}`,
+    ...historyLines(d, m, s.score, scoreHistory),
   ];
   return lines.join('\n');
 }
+
+// Direction, not just level: revenue trend, multiple vs its own past, score drift.
+function historyLines(d, m, scoreNow, scoreHistory) {
+  const out = [];
+  const rev = Array.isArray(d?.revenueHistory) ? d.revenueHistory : [];
+  if (rev.length) out.push(`REVENUE (annual): ${rev.map(r => `${r.year} $${(r.revenue / 1e9).toFixed(1)}B${r.growthPct != null ? ` (${fmtSigned(Math.round(r.growthPct))})` : ''}`).join(' → ')}`);
+  const v = valuationVsHistory(m, d?.metrics?.data?.valuationHistory);
+  if (v) out.push(`VALUATION vs own 5y median: ${[['P/E', v.pe], ['P/S', v.ps]].filter(([, x]) => x).map(([k, x]) => `${k} ${x.now} vs ${x.median} (${fmtSigned(x.pct)})`).join(' · ')}`);
+  const old = scoreHistory.find(e => Date.now() - e.ts >= 25 * 864e5) ?? scoreHistory[0];
+  if (old && num(scoreNow) !== null && num(old.score) !== null) {
+    const daysAgo = Math.round((Date.now() - old.ts) / 864e5);
+    if (daysAgo >= 1) out.push(`SCORE TREND: ${old.score} → ${scoreNow} over ${daysAgo} days`);
+  }
+  return out;
+}
+
+// One line per ticker for the watchlist-ranking prompt.
+export function buildWatchlistLine(ticker, d) {
+  const q = d?.quote?.data ?? {}, m = d?.metrics?.data?.metric ?? {};
+  const s = computeScore(d ?? {});
+  const pe = num(m.peNormalizedAnnual) ?? num(m.peBasicExclExtraTTM);
+  const peg = pe !== null && num(m.epsGrowthTTMYoy) !== null ? computePEG(pe, m.epsGrowthTTMYoy) : null;
+  const lt = d ? buildLongTermSetup(d.timingScore ?? null, d.qualityScore ?? null, {}) : null;
+  const su = (x) => x ? `${x.score}/10 ${x.readiness}` : NA;
+  return `${ticker.symbol}${ticker.sector ? ` (${ticker.sector})` : ''}: ${num(q.c) !== null ? `$${q.c}` : NA} · score ${fmt(s.score)} ${s.badge ?? ''} · LT ${lt?.status ?? NA} Q${fmt(d?.qualityScore?.total)} T${fmt(d?.timingScore?.total)} · PEG ${peg !== null ? Math.round(peg * 10) / 10 : NA} · rev ${fmtSigned(m.revenueGrowthTTMYoy)} · RS3m ${fmtSigned(d?.rs?.rs3m)} · pullback ${su(d?.setups?.pullback)} · momentum ${su(d?.setups?.momentum)}`;
+}
+
+export const WATCHLIST_TEMPLATE = `You are my portfolio strategist. Below is my whole watchlist from my dashboard, taken {{DATE}}, one line per stock.
+
+{{DATA}}
+
+My current holdings (optional — fill in or delete): 
+
+How to read it: score 0–100 (≥72 strong long); LT = long-term status, Q = quality (≥60 passes), T = entry timing (≥70 strong); setups 0–10 with WAIT < WATCH < SOON < ACT. Data may be a day old.
+
+I add money monthly and hold for months to years. Using the data plus current web research:
+1. Top 3 to add money to now, ranked, one line each on why now.
+2. Good companies to keep waiting on, and the price or event that would make each a buy.
+3. Names to drop from the watchlist, and why.
+4. Concentration: where several names carry the same risk (sector, theme, macro factor).
+5. If I had one amount to invest this month, how would you split it?
+
+${FORMAT}`;
+
+export function buildWatchlistPrompt(items, marketCtx) {
+  const fg = num(marketCtx?.fearGreedValue);
+  const ctx = `MARKET: Fear&Greed ${fg !== null ? `${fg} (${fgZone(fg)})` : NA} · ${marketCtx?.spyDowntrend === true ? 'SPY downtrend' : marketCtx?.spyDowntrend === false ? 'SPY uptrend' : `SPY trend ${NA}`}`;
+  const data = [ctx, ...items.map(({ ticker, data }) => buildWatchlistLine(ticker, data))].join('\n');
+  return buildPrompt(WATCHLIST_TEMPLATE, data, 'watchlist');
+}
+
+// ETF prompt: signals run on a US proxy tracking the same index — the AI should know that.
+export function buildEtfPrompt(etf, sig) {
+  const ind = sig?.indicators ?? {};
+  const comps = (x) => x?.components?.map(c => `${c.label} ${c.score}/${c.max}`).join(', ') ?? NA;
+  const data = [
+    `=== ${etf.ucits}${etf.name ? ` — ${etf.name}` : ''} ===`,
+    `ISIN ${etf.isin || NA} · TER ${etf.ter ? `${etf.ter}%` : NA} · category ${etf.category || NA} · signals computed on US proxy ${etf.proxy} (same index, USD)`,
+    `PROXY: price ${fmt(sig?.price)} · trend ${ind.trendState ?? NA} · weekly RSI ${fmt(ind.wRsi)} · 52w range position ${fmt(ind.rangePos52w, '%')} · 13w change ${fmtSigned(ind.roc13w)}`,
+    `REL. STRENGTH vs SPY: 1M ${fmtSigned(sig?.rs?.rs1m)} · 3M ${fmtSigned(sig?.rs?.rs3m)} (group median 3M ${fmtSigned(sig?.groupMedianRs3m)})`,
+    `ENTRY SCORE: ${fmt(sig?.entry?.score)}/10 ${sig?.entry?.readiness ?? ''} — ${comps(sig?.entry)}`,
+    `EXIT SCORE: ${fmt(sig?.exit?.score)}/10 ${sig?.exit?.readiness ?? ''} — ${comps(sig?.exit)}`,
+  ].join('\n');
+  return buildPrompt(ETF_TEMPLATE, data, etf.ucits);
+}
+
+export const ETF_TEMPLATE = `You are an ETF analyst for a European investor. Here is my dashboard's reading of {{TICKER}} (an Ireland-domiciled accumulating UCITS ETF), taken {{DATE}}:
+
+{{DATA}}
+
+How to read it: entry and exit scores are 0–10 (WAIT < WATCH < SOON < ACT); a high exit score is sell pressure. I hold for months to a year.
+1. Is this a good time to add, hold or trim? Use the scores plus the live price.
+2. The fund itself: TER vs. alternatives, fund size, tracking difference, replication method. Is there a cheaper or better UCITS fund on the same index?
+3. What drives this index over the next 6–12 months, and the main risk.
+4. Overlap: what large positions would this duplicate in a typical S&P 500 / MSCI World core holding?
+5. Verdict: add now / add on a dip to X / hold / trim.
+
+${FORMAT}`;
 
 export function buildPrompt(templateBody, snapshot, symbol) {
   return String(templateBody ?? '')
@@ -94,57 +181,71 @@ export const DEFAULT_TEMPLATES = [
   {
     id: 'deep-dive',
     name: 'Deep Dive',
-    body: `You are an experienced equity analyst. Below is a technical + fundamental snapshot of {{TICKER}} from my personal analysis dashboard, taken on {{DATE}}.
+    body: `You are a buy-side equity analyst. Here is my dashboard's snapshot of {{TICKER}} taken {{DATE}}:
 
 {{DATA}}
 
-Using this snapshot PLUS current web research (recent news, analyst updates, sector developments):
-1. Summarize the current investment thesis for {{TICKER}} — bull case and bear case.
-2. Cross-check my dashboard's reading: does the score/badge match what fresh data says? Flag any disagreement.
-3. Identify near-term catalysts (next 4-8 weeks) and their likely direction.
-4. Give a swing-trade oriented verdict: buy / wait / avoid, with the key level or event that would change your view.
-Be specific and cite recent sources where you can. Keep it skimmable — short paragraphs or bullets, I'm often reading this on my phone.`,
+${CONTEXT}
+
+Using the snapshot plus current web research:
+1. Thesis: the 2–3 things that drive this stock over the next 1–3 years — bull case and bear case.
+2. Business quality: moat, growth durability, balance sheet. Do you agree with my quality reading?
+3. Valuation: is the P/E / PEG / P/S fair for that growth vs. peers and its own history?
+4. Where my dashboard is wrong or blind: anything in recent news that contradicts the score.
+5. Verdict: accumulate / hold / avoid, and the one fact that would flip it.
+
+${FORMAT}`,
   },
   {
     id: 'trade-setup',
-    name: 'Trade Setup Review',
-    body: `You are a swing-trading mentor. Here is my dashboard's snapshot of {{TICKER}} as of {{DATE}}:
+    name: 'Entry Plan',
+    body: `You are a disciplined position trader. Here is my dashboard's snapshot of {{TICKER}} taken {{DATE}}:
 
 {{DATA}}
 
-I'm considering a long swing trade (weeks to a few months). Combine this with current web data and:
-1. Validate or challenge the setup: is this a good entry zone right now?
-2. Propose a concrete plan: entry zone, stop-loss (respecting the ATR shown), first target, risk:reward.
-3. List anything happening in the next 2-4 weeks that could invalidate the trade (earnings, macro events, sector news).
-4. Verdict in one line: enter now / wait for a specific trigger / skip.
-Keep it skimmable — short paragraphs or bullets, I'm often reading this on my phone.`,
+${CONTEXT}
+
+I want to build a long position held for months or longer. Using the snapshot plus the live chart and news:
+1. Is now a good entry, or is it extended? Use the setups, RSI, 52w position and relative strength.
+2. Plan: entry zone (all-in or 2–3 tranches), stop or thesis-invalidation level (respect the weekly ATR), first target, risk:reward.
+3. What would make you wait: a level to buy at, or an event to see first (earnings date, macro data).
+4. Verdict: buy now / buy on a pullback to $X / wait for trigger Y / skip.
+
+${FORMAT}`,
   },
   {
     id: 'risk-check',
     name: 'Risk Check',
-    body: `Act as a skeptical risk manager. My dashboard snapshot of {{TICKER}} from {{DATE}}:
+    body: `Act as a skeptical risk manager whose job is to talk me out of this. My dashboard's snapshot of {{TICKER}} taken {{DATE}}:
 
 {{DATA}}
 
-Your job is to find what could go WRONG with a long position here. Using current web research:
-1. List the top 3-5 risks (company-specific, sector, macro), each with likelihood and potential impact.
-2. Check recent news for red flags my offline dashboard cannot see (guidance cuts, legal issues, insider selling, competitive threats).
-3. Assess earnings risk if a report is near.
-4. Conclusion: what position size (full / half / none) does this risk profile justify, and what early-warning signal should I watch?
-Keep it skimmable — short paragraphs or bullets, I'm often reading this on my phone.`,
+${CONTEXT}
+
+Assume I want to buy and hold. Using current web research:
+1. Top 3–5 risks (company, sector, macro), each rated likelihood × impact.
+2. Red flags my price-and-ratio data cannot see: guidance cuts, accounting or legal issues, insider selling, dilution, debt maturities, customer concentration, competitive threats.
+3. Earnings: date of the next report and how the stock reacted to the last few.
+4. Pre-mortem: if this is down 40% in a year, what most likely caused it?
+5. Conclusion: full / half / starter / no position, and the early-warning signal to watch.
+
+${FORMAT}`,
   },
   {
     id: 'news-scan',
-    name: 'News Catalyst Scan',
-    body: `Here is my dashboard's data snapshot of {{TICKER}} from {{DATE}}:
+    name: 'News Scan',
+    body: `Here is my dashboard's snapshot of {{TICKER}} taken {{DATE}}:
 
 {{DATA}}
 
-Search the web for everything relevant from the last 2 weeks: news, analyst rating changes, insider transactions, sector moves, social sentiment.
-1. Summarize the news flow — bullish, bearish, or mixed?
-2. Did anything happen that my snapshot (price/indicator data only) would not reflect yet?
-3. Does the fresh information confirm or contradict the dashboard score above?
-4. One-line takeaway: has the story changed, and in which direction?
-Keep it skimmable — short paragraphs or bullets, I'm often reading this on my phone.`,
+${CONTEXT}
+
+Search for {{TICKER}} news from the last 30 days: results and guidance, analyst rating and target changes, insider transactions, product or regulatory news, sector moves.
+1. List the 3–6 items that matter most, newest first, each with date, source and bullish / bearish / neutral.
+2. Did anything happen that my numbers do not reflect yet?
+3. Does the news confirm or contradict the dashboard score?
+4. One line: has the story changed, and in which direction?
+
+${FORMAT}`,
   },
 ];
