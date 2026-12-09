@@ -149,3 +149,26 @@ describe('v0.32 prompts', () => {
     for (const t of DEFAULT_TEMPLATES) expect(LEGACY_PROMPT_BODIES).not.toContain(t.body);
   });
 });
+
+describe('watchlist + ETF prompts', () => {
+  it('watchlist prompt has one line per ticker and survives empty data', async () => {
+    const { buildWatchlistPrompt } = await import('../src/lib/export.js');
+    const p = buildWatchlistPrompt([{ ticker: { symbol: 'AAA' }, data: {} }, { ticker: { symbol: 'BBB' }, data: null }], {});
+    expect(p).toMatch(/^AAA: /m);
+    expect(p).toMatch(/^BBB: /m);
+    expect(p).not.toContain('{{');
+  });
+  it('ETF prompt names the proxy and survives missing signals', async () => {
+    const { buildEtfPrompt } = await import('../src/lib/export.js');
+    const p = buildEtfPrompt({ ucits: 'CSPX', proxy: 'SPY', ter: 0.07 }, null);
+    expect(p).toContain('US proxy SPY');
+    expect(p).toContain('TER 0.07%');
+    expect(p).not.toContain('{{');
+  });
+  it('snapshot adds revenue, valuation and score-trend lines when data exists', () => {
+    const d = { ...makeData(), revenueHistory: [{ year: 2024, revenue: 2e9, growthPct: 10 }, { year: 2025, revenue: 2.5e9, growthPct: 25 }] };
+    const s = buildStockSnapshot({ symbol: 'X' }, d, {}, [{ score: 50, ts: Date.now() - 30 * 864e5 }]);
+    expect(s).toContain('REVENUE (annual): 2024 $2.0B (+10%) → 2025 $2.5B (+25%)');
+    expect(s).toMatch(/SCORE TREND: 50 → .* over 30 days/);
+  });
+});

@@ -3,12 +3,16 @@
 // Pure logic, display-only: reads data already on the ticker object,
 // no API calls, nothing here feeds computeScore or the setup engines.
 import { computeScore, getDaysToEarnings } from './scoring.js';
-import { computePEG } from './valuation.js';
+import { computePEG, valuationVsHistory } from './valuation.js';
 import { pct52wRange } from './indicators.js';
 import { computeDipRadar } from './dip.js';
 import { buildLongTermSetup } from './longTermSetup.js';
 
 const NA = 'n/a';
+// Shared by every template: how to read the snapshot, and the answer shape (phone-first).
+const CONTEXT = `How to read it: I invest on a months-to-years horizon. DASHBOARD SCORE is 0–100 (≥72 strong long, ≤28 strong short) weighted 55% fundamentals / 35% technicals / 10% sentiment. LONG-TERM is a quality gate (0–100, ≥60 passes) × entry timing (0–100, ≥70 strong). Setup and dip scores are 0–10 with readiness WAIT < WATCH < SOON < ACT. The data is cached and may be a day old — check the live price first and say if it moved materially.`;
+const FORMAT = `Answer format (I read this on my phone): start with a one-line verdict in bold, then short bullets, under 300 words. Mark what came from my snapshot vs. what you found online, give sources with dates, and say "unknown" rather than guess.`;
+
 function num(v) { return typeof v === 'number' && Number.isFinite(v) ? v : null; }
 function fmt(v, suffix = '') { const n = num(v); return n === null ? NA : `${n}${suffix}`; }
 function fmtSigned(v, suffix = '%') { const n = num(v); return n === null ? NA : `${n > 0 ? '+' : ''}${n}${suffix}`; }
@@ -36,7 +40,7 @@ function setupLine(name, su) {
   return `${name} ${fmt(su.score)}/10 (${su.readiness ?? NA}${eta})`;
 }
 
-export function buildStockSnapshot(ticker, d, marketCtx) {
+export function buildStockSnapshot(ticker, d, marketCtx, scoreHistory = []) {
   const symbol = ticker?.symbol ?? '?';
   const q = d?.quote?.data ?? {};
   const m = d?.metrics?.data?.metric ?? {};
@@ -83,9 +87,88 @@ export function buildStockSnapshot(ticker, d, marketCtx) {
     `DIP SCORE: ${dipHit ? `${dipHit.score}/10 (${dipHit.readiness})` : 'none (no qualifying dip)'}`,
     `MARKET CONTEXT: vol proxy ${fmt(marketCtx?.vixPrice)} · Fear&Greed ${fg !== null ? `${fg} (${fgZone(fg)})` : NA} · ${marketCtx?.spyDowntrend === true ? 'SPY downtrend' : marketCtx?.spyDowntrend === false ? 'SPY uptrend' : `SPY trend ${NA}`}`,
     `EARNINGS: ${days !== null ? `in ${days} days` : NA}`,
+    ...historyLines(d, m, s.score, scoreHistory),
   ];
   return lines.join('\n');
 }
+
+// Direction, not just level: revenue trend, multiple vs its own past, score drift.
+function historyLines(d, m, scoreNow, scoreHistory) {
+  const out = [];
+  const rev = Array.isArray(d?.revenueHistory) ? d.revenueHistory : [];
+  if (rev.length) out.push(`REVENUE (annual): ${rev.map(r => `${r.year} $${(r.revenue / 1e9).toFixed(1)}B${r.growthPct != null ? ` (${fmtSigned(Math.round(r.growthPct))})` : ''}`).join(' → ')}`);
+  const v = valuationVsHistory(m, d?.metrics?.data?.valuationHistory);
+  if (v) out.push(`VALUATION vs own 5y median: ${[['P/E', v.pe], ['P/S', v.ps]].filter(([, x]) => x).map(([k, x]) => `${k} ${x.now} vs ${x.median} (${fmtSigned(x.pct)})`).join(' · ')}`);
+  const old = scoreHistory.find(e => Date.now() - e.ts >= 25 * 864e5) ?? scoreHistory[0];
+  if (old && num(scoreNow) !== null && num(old.score) !== null) {
+    const daysAgo = Math.round((Date.now() - old.ts) / 864e5);
+    if (daysAgo >= 1) out.push(`SCORE TREND: ${old.score} → ${scoreNow} over ${daysAgo} days`);
+  }
+  return out;
+}
+
+// One line per ticker for the watchlist-ranking prompt.
+export function buildWatchlistLine(ticker, d) {
+  const q = d?.quote?.data ?? {}, m = d?.metrics?.data?.metric ?? {};
+  const s = computeScore(d ?? {});
+  const pe = num(m.peNormalizedAnnual) ?? num(m.peBasicExclExtraTTM);
+  const peg = pe !== null && num(m.epsGrowthTTMYoy) !== null ? computePEG(pe, m.epsGrowthTTMYoy) : null;
+  const lt = d ? buildLongTermSetup(d.timingScore ?? null, d.qualityScore ?? null, {}) : null;
+  const su = (x) => x ? `${x.score}/10 ${x.readiness}` : NA;
+  return `${ticker.symbol}${ticker.sector ? ` (${ticker.sector})` : ''}: ${num(q.c) !== null ? `$${q.c}` : NA} · score ${fmt(s.score)} ${s.badge ?? ''} · LT ${lt?.status ?? NA} Q${fmt(d?.qualityScore?.total)} T${fmt(d?.timingScore?.total)} · PEG ${peg !== null ? Math.round(peg * 10) / 10 : NA} · rev ${fmtSigned(m.revenueGrowthTTMYoy)} · RS3m ${fmtSigned(d?.rs?.rs3m)} · pullback ${su(d?.setups?.pullback)} · momentum ${su(d?.setups?.momentum)}`;
+}
+
+export const WATCHLIST_TEMPLATE = `You are my portfolio strategist. Below is my whole watchlist from my dashboard, taken {{DATE}}, one line per stock.
+
+{{DATA}}
+
+My current holdings (optional — fill in or delete): 
+
+How to read it: score 0–100 (≥72 strong long); LT = long-term status, Q = quality (≥60 passes), T = entry timing (≥70 strong); setups 0–10 with WAIT < WATCH < SOON < ACT. Data may be a day old.
+
+I add money monthly and hold for months to years. Using the data plus current web research:
+1. Top 3 to add money to now, ranked, one line each on why now.
+2. Good companies to keep waiting on, and the price or event that would make each a buy.
+3. Names to drop from the watchlist, and why.
+4. Concentration: where several names carry the same risk (sector, theme, macro factor).
+5. If I had one amount to invest this month, how would you split it?
+
+${FORMAT}`;
+
+export function buildWatchlistPrompt(items, marketCtx) {
+  const fg = num(marketCtx?.fearGreedValue);
+  const ctx = `MARKET: Fear&Greed ${fg !== null ? `${fg} (${fgZone(fg)})` : NA} · ${marketCtx?.spyDowntrend === true ? 'SPY downtrend' : marketCtx?.spyDowntrend === false ? 'SPY uptrend' : `SPY trend ${NA}`}`;
+  const data = [ctx, ...items.map(({ ticker, data }) => buildWatchlistLine(ticker, data))].join('\n');
+  return buildPrompt(WATCHLIST_TEMPLATE, data, 'watchlist');
+}
+
+// ETF prompt: signals run on a US proxy tracking the same index — the AI should know that.
+export function buildEtfPrompt(etf, sig) {
+  const ind = sig?.indicators ?? {};
+  const comps = (x) => x?.components?.map(c => `${c.label} ${c.score}/${c.max}`).join(', ') ?? NA;
+  const data = [
+    `=== ${etf.ucits}${etf.name ? ` — ${etf.name}` : ''} ===`,
+    `ISIN ${etf.isin || NA} · TER ${etf.ter ? `${etf.ter}%` : NA} · category ${etf.category || NA} · signals computed on US proxy ${etf.proxy} (same index, USD)`,
+    `PROXY: price ${fmt(sig?.price)} · trend ${ind.trendState ?? NA} · weekly RSI ${fmt(ind.wRsi)} · 52w range position ${fmt(ind.rangePos52w, '%')} · 13w change ${fmtSigned(ind.roc13w)}`,
+    `REL. STRENGTH vs SPY: 1M ${fmtSigned(sig?.rs?.rs1m)} · 3M ${fmtSigned(sig?.rs?.rs3m)} (group median 3M ${fmtSigned(sig?.groupMedianRs3m)})`,
+    `ENTRY SCORE: ${fmt(sig?.entry?.score)}/10 ${sig?.entry?.readiness ?? ''} — ${comps(sig?.entry)}`,
+    `EXIT SCORE: ${fmt(sig?.exit?.score)}/10 ${sig?.exit?.readiness ?? ''} — ${comps(sig?.exit)}`,
+  ].join('\n');
+  return buildPrompt(ETF_TEMPLATE, data, etf.ucits);
+}
+
+export const ETF_TEMPLATE = `You are an ETF analyst for a European investor. Here is my dashboard's reading of {{TICKER}} (an Ireland-domiciled accumulating UCITS ETF), taken {{DATE}}:
+
+{{DATA}}
+
+How to read it: entry and exit scores are 0–10 (WAIT < WATCH < SOON < ACT); a high exit score is sell pressure. I hold for months to a year.
+1. Is this a good time to add, hold or trim? Use the scores plus the live price.
+2. The fund itself: TER vs. alternatives, fund size, tracking difference, replication method. Is there a cheaper or better UCITS fund on the same index?
+3. What drives this index over the next 6–12 months, and the main risk.
+4. Overlap: what large positions would this duplicate in a typical S&P 500 / MSCI World core holding?
+5. Verdict: add now / add on a dip to X / hold / trim.
+
+${FORMAT}`;
 
 export function buildPrompt(templateBody, snapshot, symbol) {
   return String(templateBody ?? '')
@@ -93,10 +176,6 @@ export function buildPrompt(templateBody, snapshot, symbol) {
     .replaceAll('{{TICKER}}', symbol ?? '')
     .replaceAll('{{DATE}}', new Date().toISOString().slice(0, 10));
 }
-
-// Shared by every template: how to read the snapshot, and the answer shape (phone-first).
-const CONTEXT = `How to read it: I invest on a months-to-years horizon. DASHBOARD SCORE is 0–100 (≥72 strong long, ≤28 strong short) weighted 55% fundamentals / 35% technicals / 10% sentiment. LONG-TERM is a quality gate (0–100, ≥60 passes) × entry timing (0–100, ≥70 strong). Setup and dip scores are 0–10 with readiness WAIT < WATCH < SOON < ACT. The data is cached and may be a day old — check the live price first and say if it moved materially.`;
-const FORMAT = `Answer format (I read this on my phone): start with a one-line verdict in bold, then short bullets, under 300 words. Mark what came from my snapshot vs. what you found online, give sources with dates, and say "unknown" rather than guess.`;
 
 export const DEFAULT_TEMPLATES = [
   {

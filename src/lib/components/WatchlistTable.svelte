@@ -8,7 +8,8 @@
   import { proximityTo52wHigh } from '../indicators.js';
   import { tooltip as tipAction } from '../actions/tooltip.js';
   import { TIPS } from '../tooltipDefs.js';
-  import { buildStockSnapshot, buildPrompt } from '../export.js';
+  import { buildStockSnapshot, buildPrompt, buildWatchlistPrompt } from '../export.js';
+  import { copyText } from '../clipboard.js';
   import { buildLongTermSetup } from '../longTermSetup.js';
   import { chipColor, statusStyle as ltStatusStyle, statusColor, timingHint, qualityHint, timingTone, qualityTone, timingRows, qualityRows } from '../longTermIndicators.js';
   import { toneColor } from '../tone.js';
@@ -87,7 +88,7 @@
     const tpl = getTemplate(templateId ?? getDefaultId());
     if (!tpl) return null;
     const d = getTickerData(ticker.symbol);
-    const snapshot = buildStockSnapshot(ticker, d, getMarketContext());
+    const snapshot = buildStockSnapshot(ticker, d, getMarketContext(), getScoreHistory(ticker.symbol, 300));
     return buildPrompt(tpl.body, snapshot, ticker.symbol);
   }
 
@@ -95,31 +96,22 @@
 
   async function copyForAI(ticker, templateId) {
     const text = buildAiText(ticker, templateId);
-    if (text === null) return;
-    let ok = true;
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch {
-      // Fallback for non-secure contexts / older browsers
-      try {
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.select();
-        ok = document.execCommand('copy');
-        ta.remove();
-      } catch { ok = false; }
-    }
-    copyState = { symbol: ticker.symbol, ok };
+    if (text !== null) await copyPrompt(ticker.symbol, text);
+  }
+
+  // key labels the button state + fallback modal ('watchlist' for the ranking prompt).
+  async function copyPrompt(key, text) {
+    const ok = await copyText(text);
+    copyState = { symbol: key, ok };
     copyMenuSymbol = null;
     // Clipboard permissions are commonly blocked in mobile in-app browsers (e.g. Instagram/FB
     // webviews) with no error surfaced beyond a rejected promise — give those users a manual
     // select-and-copy escape hatch instead of a dead-end "Copy failed" label.
-    copyFallback = ok ? null : { symbol: ticker.symbol, text };
+    copyFallback = ok ? null : { symbol: key, text };
     setTimeout(() => { copyState = null; }, 1500);
   }
+
+  const watchlistPrompt = () => buildWatchlistPrompt(getSortedTickers().map(t => ({ ticker: t, data: getTickerData(t.symbol) })), getMarketContext());
 
   // Native share sheet — on mobile this is more reliable than clipboard (works in webviews that
   // block clipboard access) and drops the prompt directly into the target AI app/Notes/Messages.
@@ -785,10 +777,21 @@
     {/if}
   {/snippet}
 
-  {#if filterSymbols}
-    <div class="flex items-center gap-2 mb-2 text-xs text-text-muted">
-      <span>Showing {getSortedTickers().length} of {getTickers().length}</span>
-      <button class="px-2 py-0.5 rounded bg-surface-700 text-text-secondary hover:text-text-primary" onclick={onClearFilter}>clear filter ✕</button>
+  {#if getTickers().length > 1}
+    <div class="flex items-center gap-2 mb-2 text-[13px] text-text-muted">
+      {#if filterSymbols}
+        <span>Showing {getSortedTickers().length} of {getTickers().length}</span>
+        <button class="px-2 py-0.5 rounded bg-surface-700 text-text-secondary hover:text-text-primary" onclick={onClearFilter}>clear filter ✕</button>
+      {/if}
+      <!-- Ranks the shown tickers against each other — the "where does my next money go" question. -->
+      <button class="ml-auto px-2.5 py-1 rounded-lg bg-surface-700 border border-border text-text-secondary hover:text-text-primary"
+        onclick={() => copyPrompt('watchlist', watchlistPrompt())}
+      >{copyState?.symbol === 'watchlist' ? (copyState.ok ? 'Copied ✓' : 'Copy failed') : `🤖 Rank ${filterSymbols ? 'these' : 'watchlist'} with AI`}</button>
+      {#if canShare}
+        <button class="px-2 py-1 rounded-lg bg-surface-700 border border-border" title="Share watchlist prompt"
+          onclick={() => navigator.share({ title: 'Watchlist — AI ranking prompt', text: watchlistPrompt() }).catch(() => {})}
+        >📤</button>
+      {/if}
     </div>
   {/if}
 
