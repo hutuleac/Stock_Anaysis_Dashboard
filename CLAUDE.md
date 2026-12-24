@@ -146,7 +146,7 @@ src/lib/
     etflist.svelte.js       — UCITS ETF catalog (+US proxy mapping) + proxy candle data
     prompts.svelte.js       — AI prompt templates (localStorage, seeded from DEFAULT_TEMPLATES)
     tooltip.svelte.js
-tests/                — 32 files, 621 tests (~1s). One test file per lib module, same basename.
+tests/                — 32 files, 620 tests (~1s). One test file per lib module, same basename.
 ```
 
 ## Scoring engine (scoring.js)
@@ -345,7 +345,7 @@ Shown when no API key is set. It used to be static quote/metric literals only, w
 - **EPS growth** is a ratio (percent YoY), so it's currency-neutral — a large negative for a foreign ADR is likely real, not a units artifact.
 - **Finnhub metric ratios are PERCENT numbers, not fractions:** `roiTTM: 22` = 22%, `payoutRatioTTM: 45` = 45%, `dividendYieldIndicatedAnnual: 0.44` = 0.44%. Thresholds must be percent-scaled (`>= 20`, not `>= 0.20`) and test fixtures must use percent units too — fraction-scaled fixtures made broken thresholds pass in v0.20 (fixed in PR #49). When a new module consumes a metric field for the first time, check units against demoData.js or a real API response.
 - **Quality data artifacts (v0.28–0.29):** missing inputs used to score as 0, so the gate rejected good names on data alone. Capex is read from `CAPEX_CONCEPTS` in order (PP&E → `PaymentsToAcquireProductiveAssets` NVDA/AMZN → `…OtherPropertyPlantAndEquipment` LLY, verified on live filings), with FCF yield falling back to `100 / pfcfShareTTM`; diluted shares fall back to `NetIncomeLoss / EarningsPerShareDiluted` (exact tags — GOOGL files no share-count tag); interest coverage uses the better of TTM and annual (AMZN TTM 0.6 vs annual 8.0); negative D/E (negative equity) scores 0 with a warning instead of the <0.5 tier; balance-sheet parts now reach their 25 cap (12/6/7). Quality is also computed at refresh from **cached** financials + earnings (`peekCache`, zero calls — the published snapshot carries both for `watchlist.json`), so the Long-Term scan sees it without expanding rows; uncached tickers stay lazy. The market regime is persisted in the supplement and restored on reload.
-- **Valuation history** lives next to the metric: `data.metrics.data.valuationHistory = { pe, ps }` (`trimValuationSeries` keeps only quarterly `peTTM`/`psTTM`, annual fallback, newest 24 points — the rest of `series` is still dropped). Shown on the Long-Term card as "P/E now vs 5y median"; display-only, never feeds the status. Old `fh_fundamentals_*` cache entries (7d TTL) have no history, so it appears after the next fetch.
+- **Valuation history** lives next to the metric: `data.metrics.data.valuationHistory = { pe, ps }` (`trimValuationSeries` keeps only quarterly `peTTM`/`psTTM`, annual fallback, newest 24 points — the rest of `series` is still dropped). Shown on the Long-Term card as "P/E now vs 5y median"; display-only, never feeds the status. Old `fh_fundamentals_*` cache entries (7d TTL) have no history, so it appears after the next fetch. **Always neutral-coloured (v0.34.1)**: `backtest:quality` showed no edge for a low multiple, so never give it green or orange.
 - **Metric object path is `data.metrics?.data?.metric`** — the Finnhub payload wraps it in `{ metric, series }`. Passing `data.metrics?.data` gives a truthy object with zero expected fields (silent all-undefined reads, PR #49 bug).
 - **profile2 marketCapitalization is in millions USD** — qualityScore multiplies by 1e6 for FCF yield.
 - **Relative Strength (v0.11)** needs SPY history: App.svelte fetches SPY daily closes once per refresh (TD or Finnhub path, cached) and passes them to `computeRelativeStrength` per ticker → `data.rs = { rs1m, rs3m }`. RS = stock return − SPY return over ~21/63 trading bars. Candle sources are both oldest-first ascending (TD uses `order=ASC`).
@@ -362,7 +362,7 @@ Shown when no API key is set. It used to be static quote/metric literals only, w
 ```bash
 npm install
 npm run dev       # http://localhost:5173
-npm test          # 621 unit tests, ~1s
+npm test          # 620 unit tests, ~1s
 npm run build     # production build → dist/
 npx vite preview --base /Stock_Anaysis_Dashboard/   # prod preview (snapshot path is prod-only); without --base the JS 404s — vite.config sets base for `build` only
 ```

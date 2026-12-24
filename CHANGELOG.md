@@ -2,6 +2,10 @@
 
 All notable changes to the Stock Analysis Dashboard. Newest first. The version badge in the app header is read from `package.json`: the minor number moves for each feature round, and patch releases don't change the badge.
 
+## v0.34.1 (2026-12-24): valuation without a verdict
+
+- On the Long-Term card, "Valuation vs own 5y" is no longer green when low or orange when high. In our test, stocks priced below their usual level did not beat the average. The numbers are the same; the explanation now says so.
+
 ## v0.34 (2026-12-24): Today says what changed
 
 - **The first line of Today is now "What changed in your companies"**: a new quarterly report, the Quality Score crossing 60, or quarterly profit or revenue turning from growth to decline or back. Orange means something got worse. Each change stays for three weeks; when there is nothing, it says since when.

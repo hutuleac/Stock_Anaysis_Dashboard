@@ -13,7 +13,7 @@
   import { buildLongTermSetup } from '../longTermSetup.js';
   import { chipColor, statusStyle as ltStatusStyle, statusColor, timingHint, qualityHint, timingTone, qualityTone, timingRows, qualityRows } from '../longTermIndicators.js';
   import { toneColor } from '../tone.js';
-  import { valuationVsHistory, valuationTone } from '../valuation.js';
+  import { valuationVsHistory } from '../valuation.js';
   import { getTemplates, getDefaultId, getTemplate } from '../stores/prompts.svelte.js';
   import EntryPanel from './EntryPanel.svelte';
   import ThesisSummary from './ThesisSummary.svelte';
@@ -589,7 +589,7 @@
               <div class="text-[13px] cursor-default" use:tipAction={TIPS.ltValuation}>
                 <span class="uppercase tracking-wider text-text-muted">Valuation vs own 5y</span>
                 {#each [['P/E', val.pe], ['P/S', val.ps]].filter(([, v]) => v) as [name, v], i}
-                  <span class="text-text-muted"> · </span><span class="font-mono" style="color:{toneColor(valuationTone(v.pct))}">{name} {v.now.toFixed(1)} vs {v.median} median ({v.pct > 0 ? '+' : ''}{v.pct}%)</span>
+                  <span class="text-text-muted"> · </span><span class="font-mono text-text-secondary">{name} {v.now.toFixed(1)} vs {v.median} median ({v.pct > 0 ? '+' : ''}{v.pct}%)</span>
                 {/each}
               </div>
             {/if}
