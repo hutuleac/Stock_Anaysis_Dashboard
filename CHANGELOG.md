@@ -2,6 +2,14 @@
 
 All notable changes to the Stock Analysis Dashboard. Newest first. The version badge in the app header is read from `package.json`: the minor number moves for each feature round, and patch releases don't change the badge.
 
+## v0.35.1 (2026-12-24): polish
+
+- **The chart ends on today's price.** It used to stop at the last close while the price above it was from today.
+- **On phones**, the "Copy for AI" bar sits at the end of the row instead of covering it. Chart buttons are tall enough to tap: timeframes first, then the tools on one row that scrolls sideways.
+- **Volume reads 800M**, not 800000000.00.
+- **ETFs without a setup** show a dash instead of "Entry · None".
+- **Demo mode agrees with itself**: the indicators and the 52-week range now come from the same sample series as the chart.
+
 ## v0.35 (2026-12-24): the short answer first
 
 - **An opened stock starts with a summary**: one sentence, then quality, valuation, growth and the main risk. Business problems (losses, falling revenue or profit) come before price ones. When nothing stands out, it says so.

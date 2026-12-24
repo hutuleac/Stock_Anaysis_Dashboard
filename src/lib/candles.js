@@ -25,3 +25,14 @@ export function tdValuesToCandles(vals) {
     v: vals.map(v => parseInt(v.volume, 10)),
   };
 }
+
+// The daily series ends at the last close while the quote is from today. Add the
+// quote as today's bar (New York date), so the chart ends on the price shown
+// above it. Volume is unknown, hence null. Returns the same array if nothing to add.
+export function withQuoteBar(candles, quote) {
+  const { o, h, l, c, t } = quote ?? {};
+  if (!candles.length || ![o, h, l, c, t].every(v => v > 0)) return candles;
+  const day = new Date(t * 1000).toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+  if (day <= candles.at(-1).time) return candles;
+  return [...candles, { time: day, open: o, high: h, low: l, close: c, volume: null }];
+}

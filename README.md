@@ -15,7 +15,7 @@ and explains each score in plain English. Free, private, no backend.
 ![Svelte 5](https://img.shields.io/badge/Svelte_5-FF3E00?logo=svelte&logoColor=white)
 ![Cost](https://img.shields.io/badge/cost-%240_·_free_API_tiers-555)
 
-<img src="docs/screenshots/demo.gif" alt="A short tour: what changed today, a stock opened with its chart and risk, the long-term card, then the ETF view" width="100%"/>
+<img src="docs/screenshots/demo.gif" alt="A short tour: the watchlist, a stock opened with its summary, chart and risk, the long-term details, then the ETF view" width="100%"/>
 
 <sub>All images show the built-in demo mode. Prices, scores and events are sample data.</sub>
 
@@ -168,7 +168,7 @@ git clone https://github.com/hutuleac/Stock_Anaysis_Dashboard
 cd Stock_Anaysis_Dashboard
 npm install
 npm run dev     # http://localhost:5173 (demo data until you add keys)
-npm test        # 635 unit tests, ~1 s
+npm test        # 641 unit tests, ~1 s
 ```
 
 ---
@@ -202,7 +202,7 @@ npm test        # 635 unit tests, ~1 s
 | Data | Finnhub + TwelveData + FRED free tiers |
 | Storage | Browser localStorage only |
 | Hosting | GitHub Pages, deployed and snapshotted by GitHub Actions |
-| Tests | Vitest: 635 tests over every engine (indicators, scoring, setups, dips, ETFs, long-term, snapshot) |
+| Tests | Vitest: 641 tests over every engine (indicators, scoring, setups, dips, ETFs, long-term, snapshot) |
 
 <details>
 <summary><b>Indicator maths notes</b></summary>

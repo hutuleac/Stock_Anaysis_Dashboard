@@ -5,7 +5,7 @@
   import { hasTDApiKey, fetchTimeSeries } from '../api/twelvedata.svelte.js';
   import { getTickerData } from '../stores/watchlist.svelte.js';
   import { computeMACDSeries, computeRSISeries, computeBBSeries } from '../indicators.js';
-  import { TD_DAILY_BARS } from '../candles.js';
+  import { TD_DAILY_BARS, withQuoteBar } from '../candles.js';
 
   let { symbol } = $props();
 
@@ -387,6 +387,7 @@
       if (showVolumeBars) {
         // Volume histogram — default (right) scale
         volumeSeries = chart.addSeries(HistogramSeries, {
+          priceFormat: { type: 'volume' }, // 800M, not 800000000.00
           priceLineVisible: false, lastValueVisible: false,
         }, 1);
         if (allCandles.length) setVolumeData();
@@ -489,6 +490,7 @@
         })).sort((a, b) => a.time - b.time);
       }
 
+      if (!tf.intraday) candles = withQuoteBar(candles, getTickerData(symbol)?.quote?.data);
       allCandles  = candles;
       candleCount = candles.length;
       // Strip volume from candlestick series (sub-panes handle volume separately)
@@ -619,61 +621,63 @@
   <!-- Header -->
   <div class="flex items-center justify-between px-3 py-2 border-b border-border flex-wrap gap-y-1.5">
     <span class="text-sm font-semibold text-text-primary font-mono">{symbol}</span>
-    <div class="flex items-center gap-1.5 flex-wrap">
+    <div class="flex items-center gap-1.5 flex-wrap max-sm:w-full">
+      <!-- Phones: timeframes first, then every tool on one row that scrolls sideways -->
+      <div class="flex items-center gap-1.5 max-sm:order-last max-sm:w-full max-sm:overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:contents">
 
       <!-- Drawing toolbar (daily only) -->
       {#if !isIntraday}
-        <div class="flex flex-wrap items-center gap-0.5 border-r border-border pr-2">
+        <div class="flex shrink-0 items-center gap-0.5 border-r border-border pr-2">
           {#each [['hline', '─', 'Horizontal line'], ['trendline', '╱', 'Trend line'], ['rect', '▭', 'Rectangle']] as [mode, icon, label]}
             <button
-              class="px-2 py-0.5 text-xs rounded font-mono transition-colors {drawingMode === mode ? 'bg-warning/20 text-warning' : 'text-text-muted hover:text-text-secondary'}"
+              class="px-2 py-2 sm:py-1 text-xs rounded font-mono transition-colors {drawingMode === mode ? 'bg-warning/20 text-warning' : 'text-text-muted hover:text-text-secondary'}"
               title="{label}"
               onclick={() => { drawingMode = drawingMode === mode ? null : mode; pendingPoints = []; }}
             >{icon}</button>
           {/each}
           {#if drawings.length}
-            <button class="px-1.5 py-0.5 text-[12px] rounded text-text-muted hover:text-danger transition-colors" title="Clear all drawings" onclick={() => clearAllDrawings()}>✕</button>
+            <button class="px-1.5 py-2 sm:py-1 text-[12px] rounded text-text-muted hover:text-danger transition-colors" title="Clear all drawings" onclick={() => clearAllDrawings()}>✕</button>
           {/if}
         </div>
       {/if}
 
       <!-- Overlay toggles -->
-      <div class="flex items-center gap-0.5 border-r border-border pr-2">
+      <div class="flex shrink-0 items-center gap-0.5 border-r border-border pr-2">
         <button
-          class="px-1.5 py-0.5 text-xs rounded transition-colors {showAnnotations ? 'text-uncertain' : 'text-text-muted opacity-40'}"
+          class="px-1.5 py-2 sm:py-1 text-xs rounded transition-colors {showAnnotations ? 'text-uncertain' : 'text-text-muted opacity-40'}"
           title="Earnings markers"
           onclick={() => showAnnotations = !showAnnotations}
         >📌</button>
         <button
-          class="px-1.5 py-0.5 text-xs rounded transition-colors {showVolumeProfile ? 'text-uncertain' : 'text-text-muted opacity-40'}"
+          class="px-1.5 py-2 sm:py-1 text-xs rounded transition-colors {showVolumeProfile ? 'text-uncertain' : 'text-text-muted opacity-40'}"
           title="Volume profile"
           onclick={() => showVolumeProfile = !showVolumeProfile}
         >▣</button>
         <button
-          class="px-1.5 py-0.5 text-xs rounded font-mono transition-colors {showBB ? 'text-violet-400' : 'text-text-muted opacity-40'}"
+          class="px-1.5 py-2 sm:py-1 text-xs rounded font-mono transition-colors {showBB ? 'text-violet-400' : 'text-text-muted opacity-40'}"
           title="Bollinger Bands (20,2)"
           onclick={() => showBB = !showBB}
         >BB</button>
         {#if !isIntraday}
           <button
-            class="px-1.5 py-0.5 text-xs rounded font-mono transition-colors {showFib ? 'text-violet-400' : 'text-text-muted opacity-40'}"
+            class="px-1.5 py-2 sm:py-1 text-xs rounded font-mono transition-colors {showFib ? 'text-violet-400' : 'text-text-muted opacity-40'}"
             title="Fibonacci retracements (daily)"
             onclick={() => showFib = !showFib}
           >FIB</button>
           <button
-            class="px-1.5 py-0.5 text-xs rounded font-mono transition-colors {showFVG ? 'text-amber-400' : 'text-text-muted opacity-40'}"
+            class="px-1.5 py-2 sm:py-1 text-xs rounded font-mono transition-colors {showFVG ? 'text-amber-400' : 'text-text-muted opacity-40'}"
             title="Fair value gaps (daily)"
             onclick={() => showFVG = !showFVG}
           >FVG</button>
           <button
-            class="px-1.5 py-0.5 text-xs rounded font-mono transition-colors {showSupport ? 'text-emerald-400' : 'text-text-muted opacity-40'}"
+            class="px-1.5 py-2 sm:py-1 text-xs rounded font-mono transition-colors {showSupport ? 'text-emerald-400' : 'text-text-muted opacity-40'}"
             title="Swing-low support levels S1/S2/S3 (daily)"
             onclick={() => showSupport = !showSupport}
           >SUP</button>
         {/if}
         {#if !isIntraday}
           <button
-            class="px-1.5 py-0.5 text-xs rounded font-mono transition-colors {showRSI ? 'text-violet-300' : 'text-text-muted opacity-40'}"
+            class="px-1.5 py-2 sm:py-1 text-xs rounded font-mono transition-colors {showRSI ? 'text-violet-300' : 'text-text-muted opacity-40'}"
             title="RSI (14) — overlaid on sub-pane"
             onclick={() => showRSI = !showRSI}
           >RSI</button>
@@ -681,13 +685,13 @@
         <!-- VOL / MACD — mutually exclusive sub-pane selector -->
         <span class="text-border mx-0.5">|</span>
         <button
-          class="px-1.5 py-0.5 text-xs rounded font-mono transition-colors {showVolumeBars ? 'text-bull-strong' : 'text-text-muted opacity-40'}"
+          class="px-1.5 py-2 sm:py-1 text-xs rounded font-mono transition-colors {showVolumeBars ? 'text-bull-strong' : 'text-text-muted opacity-40'}"
           title="Volume bars"
           onclick={() => { showVolumeBars = true; showMACD = false; }}
         >VOL</button>
         {#if !isIntraday}
           <button
-            class="px-1.5 py-0.5 text-xs rounded font-mono transition-colors {showMACD ? 'text-blue-400' : 'text-text-muted opacity-40'}"
+            class="px-1.5 py-2 sm:py-1 text-xs rounded font-mono transition-colors {showMACD ? 'text-blue-400' : 'text-text-muted opacity-40'}"
             title="MACD (12,26,9) — replaces VOL"
             onclick={() => { showMACD = true; showVolumeBars = false; }}
           >MACD</button>
@@ -696,23 +700,25 @@
 
       <!-- MA toggle (daily only) -->
       {#if !isIntraday}
-        <div class="flex items-center gap-1 border-r border-border pr-2">
-          <button class="flex items-center gap-1 px-1.5 py-0.5 text-xs rounded transition-colors {showMA ? 'opacity-100' : 'opacity-40'}" onclick={() => showMA = !showMA} title="Toggle EMA overlays">
+        <div class="flex shrink-0 items-center gap-1 sm:border-r border-border pr-2">
+          <button class="flex items-center gap-1 px-1.5 py-2 sm:py-1 text-xs rounded transition-colors {showMA ? 'opacity-100' : 'opacity-40'}" onclick={() => showMA = !showMA} title="Toggle EMA overlays">
             <span class="inline-block w-2 h-0.5 bg-amber-400 rounded"></span>
             <span class="text-text-muted">EMA50</span>
           </button>
-          <button class="flex items-center gap-1 px-1.5 py-0.5 text-xs rounded transition-colors {showMA ? 'opacity-100' : 'opacity-40'}" onclick={() => showMA = !showMA} title="Toggle EMA overlays">
+          <button class="flex items-center gap-1 px-1.5 py-2 sm:py-1 text-xs rounded transition-colors {showMA ? 'opacity-100' : 'opacity-40'}" onclick={() => showMA = !showMA} title="Toggle EMA overlays">
             <span class="inline-block w-2 h-0.5 bg-blue-400 rounded"></span>
             <span class="text-text-muted">EMA200</span>
           </button>
         </div>
       {/if}
 
+      </div>
+
       <!-- Timeframe buttons -->
-      <div class="flex gap-0.5">
+      <div class="flex gap-0.5 max-sm:w-full max-sm:justify-between">
         {#each Object.keys(TIMEFRAMES) as tf}
           <button
-            class="px-2 py-0.5 text-xs rounded transition-colors {timeframe === tf ? 'bg-bull-strong/20 text-bull-strong font-semibold' : 'text-text-muted hover:text-text-secondary'}"
+            class="px-3 sm:px-2 py-2 sm:py-1 text-xs rounded transition-colors {timeframe === tf ? 'bg-bull-strong/20 text-bull-strong font-semibold' : 'text-text-muted hover:text-text-secondary'}"
             onclick={() => timeframe = tf}
           >{tf}</button>
         {/each}
