@@ -664,12 +664,12 @@ export const TIPS = {
     why: 'It describes the chart, not when to buy: over 10 years of prices, these stages did not beat an ordinary week of the same stock. ~Xw is the estimated number of weeks until the pattern completes.',
   },
 
-  cheapQuality: {
-    title: 'Good companies, below their usual price',
-    subtitle: 'A list to study, not to buy automatically',
+  companyChanges: {
+    title: 'What changed in your companies',
+    subtitle: 'Reasons to reread a company, not to buy it',
     category: 'Long term',
-    description: 'Quality Score of at least 60 and a P/E at least 15% below its own 5-year median. Left out when P/S says the opposite (15% or more above its median).',
-    why: 'In a 10-year test on company filings, these names did not beat the average large US company, so treat the list as a starting point for research. A low P/E can also mean the market expects lower profits.'
+    description: 'A new quarterly report, the Quality Score crossing 60 (by at least 2 points, so daily price moves do not count), or quarterly profit or revenue turning from growth to decline or back. Compared with your last visit on this device; each change stays for three weeks.',
+    why: 'Our tests found no buy signal that beats the average. What you can act on is new information: check whether your reason for owning the company still holds. Orange means something got worse.',
   },
 
   radarRsRank: {

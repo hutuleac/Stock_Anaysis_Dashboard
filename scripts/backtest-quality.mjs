@@ -8,7 +8,7 @@
 // How to read it: every 4 weeks, the stocks that match a rule against the average of ALL
 // stocks in the group on the same date ("Excess"). p = how often the same rule on shuffled
 // tickers did at least as well. The main question, fixed before the first run: does
-// "Today list" beat the S&P 100 average over 126 and 252 days? The other rows are exploratory:
+// "Cheap quality" (the Today strip of v0.33) beat the S&P 100 average over 126 and 252 days? The other rows are exploratory:
 // with this many, a few p < .05 are expected by chance.
 //
 // Limits: no analyst estimates in EDGAR, so Quality is scored on 90 points and rescaled, and PEG
@@ -18,7 +18,6 @@ import { writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { DIR, DOW_2016, WATCHLIST, download, forwardReturn, load, mean, mulberry, sliceTo } from './backtest.mjs';
 import { downloadEdgar, fundamentals, loadEdgar, valuation } from './edgar.mjs';
-import { cheapQuality } from '../src/lib/highlights.js';
 import { emaArray, realizedVol, resampleWeekly } from '../src/lib/indicators.js';
 import { QUALITY_GATE } from '../src/lib/longTermSetup.js';
 import { detectMarketRegime } from '../src/lib/macro.js';
@@ -34,7 +33,7 @@ const START = '2016-01-01';
 const iso = (t) => new Date(t * 1000).toISOString().slice(0, 10);
 
 // Which rules a stock matches on one date. Exported for the tests.
-export function rulesFor({ symbol, quality, metric, valuationHistory, timing }) {
+export function rulesFor({ quality, metric, valuationHistory, timing }) {
   const out = [], v = valuationVsHistory(metric, valuationHistory), pe = v?.pe, peg = computePEG(metric.peTTM, metric.epsGrowthTTMYoy);
   const good = quality != null && quality >= QUALITY_GATE;
   if (quality != null) out.push('Any with a Quality Score', good ? 'Quality 60+' : 'Quality under 60');
@@ -43,7 +42,7 @@ export function rulesFor({ symbol, quality, metric, valuationHistory, timing }) 
   if (pe && good && pe.pct >= 15) out.push('Quality 60+, P/E 15%+ above');
   if (pe && quality != null && !good && pe.pct <= -15) out.push('Quality under 60, P/E 15%+ below');
   if (peg != null) out.push(peg <= 1 ? 'PEG 1 or less' : peg > 3 ? 'PEG over 3' : 'PEG 1-3');
-  if (cheapQuality([{ symbol, data: { qualityScore: { total: quality, label: 'X' }, metrics: { data: { metric, valuationHistory } } } }]).items.length) out.push('Today list');
+  if (pe && good && pe.pct <= -15 && !(v.ps?.pct >= 15)) out.push('Cheap quality'); // P/S must not say the opposite
   if (timing >= 70) out.push(good ? 'ACCUMULATE (Timing 70+, Quality 60+)' : 'Timing 70+, Quality under 60');
   return out;
 }
@@ -87,7 +86,7 @@ export function replayQuality(data, edgar, symbols) {
       const daily = sliceTo(c, i);
       const timing = computeTimingScore({ dailyCandles: daily, weeklyCandles: resampleWeekly(daily), marketContext: ctx }).total;
       const quality = q.label === 'INSUFFICIENT_DATA' ? null : Math.round(q.total / 0.9);
-      for (const r of rulesFor({ symbol: s, quality, ...v, timing })) (hits[r] ??= []).push([s, d]);
+      for (const r of rulesFor({ quality, ...v, timing })) (hits[r] ??= []).push([s, d]);
     }
   });
   for (const H of HORIZONS) for (let d = 0; d < dates.length; d++) {

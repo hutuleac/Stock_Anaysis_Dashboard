@@ -491,7 +491,7 @@
       financials: fin ? parseFinancials(fin) : null,
       earnings,
     });
-    return { qualityScore, revenueHistory: fin ? parseRevenueHistory(fin) : null };
+    return { qualityScore, earningsHistory: earnings, revenueHistory: fin ? parseRevenueHistory(fin) : null };
   }
 
   // Market context for computeTimingScore — same source as the scoring engine
@@ -845,7 +845,7 @@
   <!-- Main content -->
   <main class="max-w-[1800px] mx-auto px-2 sm:px-4 py-4 sm:py-6">
 
-    <HighlightsStrip marketData={marketContextData} onNavigate={handleHighlightNav} />
+    <HighlightsStrip marketData={marketContextData} ready={!isDemoMode && !inFlight && !!lastRefreshed} onNavigate={handleHighlightNav} />
 
     {#if activeView === 'stocks'}
       <ScanSummary marketData={marketContextData} active={openScan} onSelect={selectScan} />

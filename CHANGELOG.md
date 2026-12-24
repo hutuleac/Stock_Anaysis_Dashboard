@@ -2,6 +2,13 @@
 
 All notable changes to the Stock Analysis Dashboard. Newest first. The version badge in the app header is read from `package.json`: the minor number moves for each feature round, and patch releases don't change the badge.
 
+## v0.34 (2026-12-24): Today says what changed
+
+- **The first line of Today is now "What changed in your companies"**: a new quarterly report, the Quality Score crossing 60, or quarterly profit or revenue turning from growth to decline or back. Orange means something got worse. Each change stays for three weeks; when there is nothing, it says since when.
+- It replaces "Good companies, below their usual price", which did not beat the average in our test.
+- Changes are found by comparing with your last visit on the same device, so the first visit only sets the starting point. Quality has to pass 60 by 2 points, so daily price moves don't trigger it.
+- **Notifications** follow the same list. Scores, badges and API calls are unchanged.
+
 ## v0.33.1 (2026-12-24): a backtest for the fundamentals
 
 - **`npm run backtest:quality`** replays the Quality Score, P/E vs own history, PEG and Long-Term ACCUMULATE since 2016, using the companies' own filings from SEC EDGAR, each counted only from the day it was published. It runs locally; data and results stay out of the repo.

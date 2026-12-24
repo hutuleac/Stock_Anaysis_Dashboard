@@ -1,20 +1,29 @@
 <script>
+  import { untrack } from 'svelte';
   import { getTickers, getTickerData } from '../stores/watchlist.svelte.js';
   import { getEtfs, getEtfProxyData, getEtfSpyCloses, getUniqueProxies } from '../stores/etflist.svelte.js';
   import { computeRadar } from '../radar.js';
   import { computeDipRadar } from '../dip.js';
   import { computeEtfSignals } from '../etf.js';
-  import { cheapQuality, computeHighlights, computeNotifications } from '../highlights.js';
+  import { groupChanges, updateLog } from '../companyChanges.js';
+  import { computeHighlights } from '../highlights.js';
   import { readinessLabel, readinessStyle } from '../readiness.js';
   import { toneStyle } from '../tone.js';
   import { tooltip as tipAction } from '../actions/tooltip.js';
   import { TIPS } from '../tooltipDefs.js';
 
-  let { marketData = null, onNavigate } = $props();
+  // ready: real data, refresh finished — half-loaded or demo numbers must not enter the log.
+  let { marketData = null, ready = false, onNavigate } = $props();
   let showSetups = $state(false);
 
   const stockList = $derived(getTickers().map(t => ({ symbol: t.symbol, data: getTickerData(t.symbol) })));
-  const cheap = $derived(cheapQuality(stockList));
+  let log = $state.raw(readLog());
+  const changes = $derived(groupChanges(log?.events, stockList.map(x => x.symbol)));
+  const day = (ts) => new Date(ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
+  function readLog() {
+    try { return JSON.parse(localStorage.getItem('companyLog') || 'null'); } catch { return null; }
+  }
 
   const setups = $derived.by(() => {
     const proxyList = getUniqueProxies()
@@ -31,25 +40,16 @@
     });
   });
 
-  const peText = (it) => `P/E ${-it.pePct}% below its 5y median`;
-
-  // Opt-in browser notifications when a good company enters the list. The diff is
-  // pure (highlights.js); this effect is the thin Notification wrapper.
+  // Compare with the last visit, keep the result, and notify (opt-in) what is new.
   $effect(() => {
-    const current = cheap;
-    if (typeof Notification === 'undefined') return;
+    if (!ready) return;
+    const list = stockList;
+    const { log: next, fresh } = updateLog(untrack(() => log), list, Date.now());
+    log = next;
+    try { localStorage.setItem('companyLog', JSON.stringify(next)); } catch { /* noop */ }
+    if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
     if (localStorage.getItem('notifyEnabled') !== 'true') return;
-    if (Notification.permission !== 'granted') return;
-    let prev = [];
-    try { prev = JSON.parse(localStorage.getItem('notifyCheapSeen') || '[]'); } catch { /* noop */ }
-    const { newItems, seen } = computeNotifications(prev, current);
-    for (const it of newItems.slice(0, 5)) {
-      new Notification(`${it.symbol} is below its usual price`, { body: `Quality ${it.quality} · ${peText(it)}` });
-    }
-    try {
-      localStorage.setItem('notifyCheapSeen', JSON.stringify(seen));
-      localStorage.removeItem('notifySeen'); // pre-v0.33 list of ACT/SOON setups
-    } catch { /* noop */ }
+    for (const c of groupChanges(fresh, list.map(x => x.symbol)).slice(0, 5)) new Notification(c.symbol, { body: c.texts.join(' · ') });
   });
 </script>
 
@@ -57,19 +57,19 @@
   <span class="text-[12px] uppercase tracking-wider text-text-muted cursor-default">{text}</span>
 {/snippet}
 
-{#if cheap.known}
+{#if ready && log}
   <section class="mb-3">
-    <div class="mb-1.5" use:tipAction={() => TIPS.cheapQuality}>{@render heading('Good companies, below their usual price')}</div>
+    <div class="mb-1.5" use:tipAction={() => TIPS.companyChanges}>{@render heading('What changed in your companies')}</div>
     <!-- One scrollable line on phones (the watchlist must stay above the fold); wraps on desktop. -->
     <div class="flex flex-nowrap sm:flex-wrap items-center gap-1.5 overflow-x-auto sm:overflow-visible whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-      {#each cheap.items as it (it.symbol)}
+      {#each changes as c (c.symbol)}
         <button
-          class="text-[13px] px-2 py-1 rounded-md shrink-0 transition-[filter] hover:brightness-125"
-          style={toneStyle('good')}
-          onclick={() => onNavigate?.(it)}
-        ><span class="font-semibold">{it.symbol}</span> · Quality {it.quality} · {peText(it)}{#if it.quarters}{' '}<span class="text-text-muted">· only {it.quarters} quarters of history</span>{/if}</button>
+          class="text-[13px] px-2 py-1 rounded-md shrink-0 sm:whitespace-normal text-left transition-[filter] hover:brightness-125"
+          style={toneStyle(c.worse ? 'caution' : 'neutral')}
+          onclick={() => onNavigate?.(c)}
+        ><span class="font-semibold">{c.symbol}</span> · {c.texts.join(' · ')}{' '}<span class="text-text-muted">· {day(c.ts)}</span></button>
       {:else}
-        <span class="text-[13px] text-text-secondary">None today</span>
+        <span class="text-[13px] text-text-secondary">Nothing new since {day(Math.max(log.since, Date.now() - 21 * 864e5))}</span>
       {/each}
     </div>
   </section>
