@@ -303,7 +303,9 @@
               <span class="font-mono text-text-primary">{etf.sig ? `$${etf.sig.price.toFixed(2)}` : '—'}</span>
               <span class="font-mono" style="color:{rsColor(etf.sig?.rs?.rs3m ?? 0)}">{fmtRs(etf.sig?.rs?.rs3m)} 3M</span>
             </div>
-            {#if sig}
+            {#if sig?.readiness === 'WAIT'}
+              <!-- no setup: the scores below say so -->
+            {:else if sig}
               <span class="text-[12px] px-1.5 py-0.5 rounded shrink-0" style={readinessStyle(sig.readiness)}>{isBuy ? 'Entry' : 'Exit'} · {readinessLabel(sig.readiness)}</span>
             {:else}
               <span class="text-[12px] text-text-muted shrink-0">no data</span>
@@ -372,9 +374,13 @@
               {#if etf.sig}
                 {@const isBuy = etf.sig.entry.score >= etf.sig.exit.score}
                 {@const sig = isBuy ? etf.sig.entry : etf.sig.exit}
-                <span class="text-[12px] px-1.5 py-0.5 rounded" style={readinessStyle(sig.readiness)}>
-                  {isBuy ? 'Entry' : 'Exit'} · {readinessLabel(sig.readiness)}
-                </span>
+                {#if sig.readiness === 'WAIT'}
+                  <span class="text-text-muted">—</span>
+                {:else}
+                  <span class="text-[12px] px-1.5 py-0.5 rounded" style={readinessStyle(sig.readiness)}>
+                    {isBuy ? 'Entry' : 'Exit'} · {readinessLabel(sig.readiness)}
+                  </span>
+                {/if}
               {:else}
                 <span class="text-[12px] text-text-muted">no data</span>
               {/if}

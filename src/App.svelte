@@ -12,7 +12,7 @@
   import { computeChartAnchors } from './lib/chartAnchors.js';
   import { tdValuesToCandles, TD_DAILY_BARS } from './lib/candles.js';
   import { getTickers, getSymbols, setMarketData, getTickerData, selectTicker, getSelectedSymbol, loadDemoTickers, clearDemoTickers } from './lib/stores/watchlist.svelte.js';
-  import { DEMO_TICKERS, DEMO_MARKET_DATA, DEMO_MARKET_CONTEXT, DEMO_CANDLES, DEMO_QUALITY, DEMO_REVENUE_HISTORY } from './lib/demoData.js';
+  import { DEMO_TICKERS, DEMO_MARKET_DATA, DEMO_MARKET_CONTEXT, DEMO_CANDLES, DEMO_QUALITY, DEMO_REVENUE_HISTORY, demoReadings } from './lib/demoData.js';
   import { computeScore, storeScoreSnapshot, setMarketContext, getMarketContext, storeSectorMomentumSnapshot, getSectorMomentumHistory, computeSectorMomentum } from './lib/scoring.js';
   import WatchlistTable from './lib/components/WatchlistTable.svelte';
   import MarketContextBar from './lib/components/MarketContextBar.svelte';
@@ -520,7 +520,7 @@
     for (const { symbol } of DEMO_TICKERS) {
       const daily = DEMO_CANDLES[symbol];
       const weekly = daily ? resampleWeekly(daily) : null;
-      const d = { ...DEMO_MARKET_DATA[symbol] };
+      const d = { ...DEMO_MARKET_DATA[symbol], ...demoReadings(symbol) };
       if (daily) {
         d._candles = daily;
         const anchors = computeChartAnchors(daily);

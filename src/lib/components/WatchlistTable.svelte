@@ -774,13 +774,13 @@
         {/if}
       </div>
 
-      <!-- Sticky action bar -->
-      <div class="sticky bottom-0 -mx-4 -mb-4 mt-4 px-4 py-2.5 bg-surface-800 border-t border-border flex items-center gap-2">
+      <!-- Actions, at the end of the row: a bar stuck to the screen covered the content -->
+      <div class="pt-3 border-t border-border/30 flex items-center gap-2">
         <select aria-label="Prompt template" bind:value={mobileTplId}
           class="min-w-0 max-w-[40%] text-[13px] px-2 py-2.5 rounded-lg bg-surface-700 border border-border text-text-secondary">
           {#each getTemplates() as tpl (tpl.id)}<option value={tpl.id}>{tpl.name}</option>{/each}
         </select>
-        <button class="flex-1 text-xs px-3 py-2.5 rounded-lg bg-surface-700 border border-border text-text-secondary"
+        <button class="flex-1 whitespace-nowrap text-[13px] px-2 py-2.5 rounded-lg bg-surface-700 border border-border text-text-secondary"
           onclick={() => copyForAI(ticker, mobileTplId)}
         >{copyState?.symbol === ticker.symbol ? (copyState.ok ? 'Copied ✓' : 'Copy failed') : '🤖 Copy for AI'}</button>
         {#if canShare}

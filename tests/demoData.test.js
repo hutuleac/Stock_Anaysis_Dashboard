@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { DEMO_TICKERS, DEMO_CANDLES, DEMO_MARKET_DATA, DEMO_QUALITY, DEMO_REVENUE_HISTORY } from '../src/lib/demoData.js';
+import { DEMO_TICKERS, DEMO_CANDLES, DEMO_MARKET_DATA, DEMO_QUALITY, DEMO_REVENUE_HISTORY, demoReadings } from '../src/lib/demoData.js';
 import { tdValuesToCandles } from '../src/lib/candles.js';
 import { fetchTimeSeries, setDemoSeries } from '../src/lib/api/twelvedata.svelte.js';
 import { resampleWeekly, computeRelativeStrength } from '../src/lib/indicators.js';
@@ -121,5 +121,32 @@ describe('demo chart and market cap', () => {
     const cap = (s) => DEMO_MARKET_DATA[s].metrics.data.metric.marketCapitalization;
     expect(cap('MSFT')).toBe(2815000); // $2.8T
     for (const { symbol } of DEMO_TICKERS) expect(cap(symbol)).toBeGreaterThan(500000);
+  });
+});
+
+describe('demo readings agree with the demo chart', () => {
+  it('has weekday bars only, so the engines\' 252 bars are one year', () => {
+    expect(DEMO_CANDLES.NVDA.t.every(t => ![0, 6].includes(new Date(t * 1000).getUTCDay()))).toBe(true);
+  });
+
+  it('measures the 52-week high over the same year as the timing score', () => {
+    // Timing counts from the highest close, the 52-week high is intraday: at most one bar's wick apart.
+    const c = DEMO_CANDLES.NVDA, high = demoReadings('NVDA').metrics.data.metric['52WeekHigh'];
+    const t = computeTimingScore({ dailyCandles: c, weeklyCandles: resampleWeekly(c), marketContext: {} });
+    const topClose = Math.max(...c.c.slice(-252));
+    expect(t.signals.join(' ')).toContain(`Drawdown ${((c.c.at(-1) / topClose - 1) * 100).toFixed(1)}%`);
+    expect(high).toBeGreaterThanOrEqual(topClose);
+    expect(high / topClose).toBeLessThan(1.05);
+  });
+
+  it('takes the 52-week range and the averages from the same series', () => {
+    for (const sym of SYMBOLS) {
+      const c = DEMO_CANDLES[sym], { metrics, indicators } = demoReadings(sym);
+      const m = metrics.data.metric;
+      expect(m['52WeekHigh'], sym).toBe(Math.max(...c.h.slice(-252)));
+      expect(m['52WeekLow'], sym).toBe(Math.min(...c.l.slice(-252)));
+      expect(indicators.source, sym).toBe('local'); // computed, not a hand-written reading
+      expect(m.epsGrowthTTMYoy, sym).toBe(DEMO_MARKET_DATA[sym].metrics.data.metric.epsGrowthTTMYoy);
+    }
   });
 });
