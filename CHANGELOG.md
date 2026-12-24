@@ -9,6 +9,7 @@ All notable changes to the Stock Analysis Dashboard. Newest first. The version b
 - **Volume reads 800M**, not 800000000.00.
 - **ETFs without a setup** show a dash instead of "Entry · None".
 - **Demo mode agrees with itself**: the indicators and the 52-week range now come from the same sample series as the chart.
+- **The README** has a short GIF tour, new screenshots and a section on what the backtests found. All images come from demo mode.
 
 ## v0.35 (2026-12-24): the short answer first
 
