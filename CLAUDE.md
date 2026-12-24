@@ -146,7 +146,7 @@ src/lib/
     etflist.svelte.js       — UCITS ETF catalog (+US proxy mapping) + proxy candle data
     prompts.svelte.js       — AI prompt templates (localStorage, seeded from DEFAULT_TEMPLATES)
     tooltip.svelte.js
-tests/                — 32 files, 620 tests (~1s). One test file per lib module, same basename.
+tests/                — 32 files, 622 tests (~1s). One test file per lib module, same basename.
 ```
 
 ## Scoring engine (scoring.js)
@@ -329,6 +329,7 @@ Shown when no API key is set. It used to be static quote/metric literals only, w
 
 - **`DEMO_CANDLES`** generates 480 calendar-day bars (≥15 monthly closes, so monthly RSI renders) per demo ticker and per ETF proxy from a seeded mulberry32 PRNG (deterministic: same series every load, so screenshots and `tests/demoData.test.js` are stable). `App.svelte`'s demo branch runs them through the **real** engines — `resampleWeekly` → `computeSetupSignals` / `computeWeeklyTrend` / `computeTimingScore` / `computeRelativeStrength` / `computeChartAnchors` — so demo mode exercises production code paths rather than faked outputs.
 - **`SHAPES`** bends the per-bar drift (uptrend / pullback / dip / downtrend / range) so the panels show *different* states side by side. **`TAILS`** then overwrites the last 120 bars of two shapes with a scripted pattern: `dip` ends in a lower low on drying volume (bullish divergence + dry-up → Pullback setup), `uptrend` ends in a tight range that breaks out on expanding volume (squeeze + structure → Momentum setup). A plain random walk produces neither, and every ticker reads `WAIT 0.0`.
+- **Charts (v0.34.2):** App calls `setDemoSeries(DEMO_CANDLES)` (twelvedata.svelte.js) on entering demo and `null` on leaving; `fetchTimeSeries` serves daily bars from it without touching the cache. Demo market caps are in millions USD, like Finnhub.
 - **`end` rescales the finished series** so the last close lands on the price in `DEMO_MARKET_DATA` — otherwise the chart disagrees with the quote above it, and an uptrend shape walks a proxy to 3× its starting price.
 - **SPY carries `noTail: true`.** It is the RS benchmark; giving it the same breakout tail as the uptrend names cancels every ticker's relative strength to ~0 and the leaders gates then filter the whole watchlist out.
 - `DEMO_QUALITY` / `DEMO_REVENUE_HISTORY` are the exception — they'd normally come from the lazy financials-reported fetch, so the *computed* results are hardcoded rather than a fake XBRL payload.
@@ -362,7 +363,7 @@ Shown when no API key is set. It used to be static quote/metric literals only, w
 ```bash
 npm install
 npm run dev       # http://localhost:5173
-npm test          # 620 unit tests, ~1s
+npm test          # 622 unit tests, ~1s
 npm run build     # production build → dist/
 npx vite preview --base /Stock_Anaysis_Dashboard/   # prod preview (snapshot path is prod-only); without --base the JS 404s — vite.config sets base for `build` only
 ```

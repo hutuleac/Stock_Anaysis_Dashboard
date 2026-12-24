@@ -2,6 +2,7 @@
 // Indicators are computed locally from candles (see indicators.js).
 // Free tier: 8 credits/min, 800/day.
 
+import { candlesToTdValues } from '../candles.js';
 import { evictStaleCache, isNetworkEnabled } from './finnhub.svelte.js';
 
 const BASE = 'https://api.twelvedata.com';
@@ -130,11 +131,16 @@ async function fetchWithCache(type, symbol, fetcher) {
   }
 }
 
+// Demo mode only: sample series per symbol, never written to the cache. null = off.
+let demoSeries = null;
+export const setDemoSeries = (series) => { demoSeries = series; };
+
 // ── OHLCV candle series ───────────────────────────────────────────────────────
 // interval: '1day' | '1week' | '1h' | '4h' etc.
 // outputsize: number of bars (max 5000 on free tier)
 // Returns values array sorted ascending (oldest first), ready for lightweight-charts
 export async function fetchTimeSeries(symbol, interval, outputsize, { priority = false } = {}) {
+  if (interval === '1day' && demoSeries?.[symbol]) return { data: candlesToTdValues(demoSeries[symbol]).slice(-outputsize), stale: false };
   const cacheType = interval === '1h' ? 'ts_1h' : 'ts_1day';
   return fetchWithCache(cacheType, `${symbol}_${interval}_${outputsize}`, async () => {
     const json = await fetchTD(
