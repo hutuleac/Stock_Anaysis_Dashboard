@@ -55,4 +55,15 @@ describe('getMarketStatus', () => {
   it('weekend points to Monday', () => {
     expect(getMarketStatus(new Date('2026-11-07T15:00:00Z')).nextEvent).toBe('Opens 1d 23h'); // Sat 10:00 → Mon 09:30 = 47h30m
   });
+
+  // NYSE closes at 13:00 on Christmas Eve, Black Friday and Jul 3 when they are sessions.
+  it.each([
+    ['Christmas Eve 10:35 EST', '2026-12-24T15:35:00Z', { isOpen: true, nextEvent: 'Closes in 2h 25m' }],
+    ['Black Friday 12:00 EST', '2026-11-27T17:00:00Z', { isOpen: true, nextEvent: 'Closes in 1h 0m' }],
+    ['Jul 3 2025 12:30 EDT', '2025-07-03T16:30:00Z', { isOpen: true, nextEvent: 'Closes in 0h 30m' }],
+    // Thu 13:00 → Mon Dec 28 09:30 = 92h30m (Fri is Christmas)
+    ['Christmas Eve 13:00 EST', '2026-12-24T18:00:00Z', { isOpen: false, nextEvent: 'Opens 3d 20h' }],
+  ])('early close: %s', (_, iso, expected) => {
+    expect(getMarketStatus(new Date(iso))).toEqual(expected);
+  });
 });

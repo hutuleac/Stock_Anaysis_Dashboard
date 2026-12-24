@@ -2,6 +2,14 @@
 
 All notable changes to the Stock Analysis Dashboard. Newest first. The version badge in the app header is read from `package.json`: the minor number moves for each feature round, and patch releases don't change the badge.
 
+## v0.32.2 (2026-12-24): the table shows the right scores
+
+- **Scores in the table include the Quality Score.** It was calculated but only reached the table once you opened a row, so scores, badges, the Today strip, the Long-Term scan and "Rank watchlist with AI" ran without it. On the Dec 23 close all 14 scores and 8 of 14 badges were wrong: NVDA read 63 LEAN LONG instead of 77 STRONG with Long-Term ACCUMULATE; RKLB, HOOD, TSLA and AAOI read NEUTRAL instead of LEAN SHORT.
+- **AI prompts match the table**: setup readiness is the one the dashboard shows (RKLB was ACT on screen, SOON in the prompt), and the ranking prompt's long-term status takes Fear & Greed and credit stress into account.
+- **"Ready" in the Long-term scan counts only ACCUMULATE**, not names that failed the quality gate.
+- **Early closes**: the header counts down to 13:00 on Christmas Eve, Black Friday and July 3.
+- A support level the price has fallen through reads "broken" instead of "+-32.6%"; the phone header shows the snapshot's date; a strong day no longer claims "institutional buying".
+
 ## v0.32.1 (2026-12-09): snapshots on time
 
 - **Intraday updates actually happen.** GitHub started the scheduled snapshot runs 3–18 h late or not at all (none during market hours Dec 7–9; Monday's close landed Tuesday 01:53 ET), so the site looked 1–2 days old. The workflow now accepts an external trigger (`mode=auto`, picked by New York time), meant for a free cron-job.org job every 20 min during the session; setup is in the README. GitHub's own schedule stays as a backup, every 30 min instead of 4 times a day (#86).

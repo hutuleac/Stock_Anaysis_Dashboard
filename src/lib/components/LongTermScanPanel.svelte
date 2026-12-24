@@ -24,6 +24,8 @@
   });
 
   const primaryRows = $derived(rows.filter(r => r.setup.status === 'ACCUMULATE' || r.setup.status === 'OVERSOLD_BUT_CAUTION'));
+  // CHECK QUALITY rows are listed but not counted as ready — they failed the quality gate.
+  const readyCount = $derived(rows.filter(r => r.setup.status === 'ACCUMULATE').length);
   let showAll = $state(false);
 
   function statusLabel(status) {
@@ -41,8 +43,8 @@
       <div class="flex items-center gap-2">
         <span class="text-xs font-semibold text-text-muted uppercase tracking-wider cursor-default">▼ Long-Term Setup</span>
         <span class="text-[13px] text-text-muted hidden sm:inline">is this a good moment to start buying a quality name?</span>
-        {#if primaryRows.length}
-          <span class="text-[12px] bg-bull-strong/20 text-bull-strong px-1.5 py-0.5 rounded font-semibold">{primaryRows.length}</span>
+        {#if readyCount}
+          <span class="text-[12px] bg-bull-strong/20 text-bull-strong px-1.5 py-0.5 rounded font-semibold">{readyCount}</span>
         {/if}
       </div>
       <span class="text-text-muted text-xs">{collapsed ? '▸' : '▾'}</span>

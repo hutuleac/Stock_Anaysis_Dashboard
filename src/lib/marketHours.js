@@ -1,9 +1,8 @@
 // NYSE regular session (09:30–16:00 New York) with full-day holidays derived
 // from the exchange's rules, so there is no list to keep up to date.
-// ponytail: early closes (13:00 on Jul 3, Black Friday, Christmas Eve) are not
-// modelled — the header reads OPEN until 16:00 on those ~3 days a year.
+// Early closes (13:00) on Jul 3, Black Friday and Christmas Eve, when they are sessions.
 
-const OPEN_MIN = 570, CLOSE_MIN = 960; // 09:30, 16:00
+const OPEN_MIN = 570, CLOSE_MIN = 960, EARLY_CLOSE_MIN = 780; // 09:30, 16:00, 13:00
 
 const utc = (y, m, d) => new Date(Date.UTC(y, m - 1, d));
 const key = (dt) => dt.toISOString().slice(0, 10);
@@ -61,6 +60,13 @@ export function isTradingDay(y, m, d) {
   return wd !== 0 && wd !== 6 && !holidays(y).has(key(dt));
 }
 
+// Only meaningful on a trading day — Jul 3 / Dec 24 can themselves be the observed holiday.
+function closeMinutes(y, m, d) {
+  const early = (m === 7 && d === 3) || (m === 12 && d === 24)
+    || (m === 11 && d === nthWeekday(y, 11, 4, 4).getUTCDate() + 1);
+  return early ? EARLY_CLOSE_MIN : CLOSE_MIN;
+}
+
 function nyParts(date) {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
     timeZone: 'America/New_York', hourCycle: 'h23',
@@ -72,8 +78,9 @@ function nyParts(date) {
 export function getMarketStatus(now = new Date()) {
   const { y, m, d, mins } = nyParts(now);
   const today = isTradingDay(y, m, d);
-  if (today && mins >= OPEN_MIN && mins < CLOSE_MIN) {
-    const left = CLOSE_MIN - mins;
+  const close = closeMinutes(y, m, d);
+  if (today && mins >= OPEN_MIN && mins < close) {
+    const left = close - mins;
     return { isOpen: true, nextEvent: `Closes in ${Math.floor(left / 60)}h ${left % 60}m` };
   }
   let minsToOpen = today && mins < OPEN_MIN ? OPEN_MIN - mins : null;

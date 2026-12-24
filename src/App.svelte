@@ -342,6 +342,12 @@
           }
         } catch { /* non-blocking */ }
 
+        // Quality from what is already cached (published snapshot or an earlier
+        // row expand) — zero calls; uncached tickers stay lazy. Must run before
+        // the commit below: the store copies, so later writes never reach the UI.
+        const fin = peekCache('financials', ticker.symbol), earn = peekCache('earnings_hist', ticker.symbol);
+        if (fin && earn) Object.assign(results[ticker.symbol], qualityFrom(results[ticker.symbol], fin, earn));
+
         // Commit this ticker as soon as its enrichment lands — with a
         // rate-limited TD queue (8 req/min) a full watchlist can take
         // minutes to drain; don't make the UI wait for the last ticker.
@@ -373,15 +379,6 @@
           }
         } catch { /* non-blocking — ETF row shows 'no data' */ }
         await delay(100);
-      }
-
-      // Quality from what is already cached (published snapshot or an earlier
-      // row expand) — zero calls, so the Long-Term scan sees quality without
-      // every row being expanded first. Uncached tickers stay lazy.
-      for (const ticker of tickers) {
-        const data = results[ticker.symbol];
-        const fin = peekCache('financials', ticker.symbol), earn = peekCache('earnings_hist', ticker.symbol);
-        if (data && fin && earn) Object.assign(data, qualityFrom(data, fin, earn));
       }
 
       // Store score snapshots for velocity tracking
@@ -769,7 +766,7 @@
           <span class="text-xs {old ? 'text-warning' : 'text-text-muted'} cursor-default" use:tipAction={() => ({
             title: `${snapshot.mode === 'open' ? 'Intraday' : 'Market-close'} snapshot`,
             description: `Data published by the scheduled job on ${fmtSnapshot(snapshot)} (${formatAge(new Date(snapshot.generatedAt))} ago; it runs during and after each weekday session).${old ? ' This is older than it should be — the scheduled job may have stopped.' : ''} ${getApiKey() ? 'Press R or Refresh for live prices.' : 'Add API keys in Settings for live prices.'}`,
-          })}>{old ? '⚠ ' : ''}{snapshot.mode === 'open' ? 'Intraday' : 'Close'} snapshot<span class="hidden sm:inline">&nbsp;· {fmtSnapshot(snapshot)}</span></span>
+          })}>{old ? '⚠ ' : ''}{snapshot.mode === 'open' ? 'Intraday' : 'Close'}<span class="hidden sm:inline">&nbsp;snapshot · {fmtSnapshot(snapshot)}</span><span class="block whitespace-nowrap sm:hidden">{new Date(snapshot.generatedAt).toLocaleDateString([], { month: 'short', day: 'numeric' })}</span></span>
         {:else if staleCount && !inFlight}
           <span class="text-xs text-warning cursor-default" use:tipAction={() => ({
             title: 'Cached quotes',
