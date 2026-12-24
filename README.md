@@ -168,7 +168,7 @@ git clone https://github.com/hutuleac/Stock_Anaysis_Dashboard
 cd Stock_Anaysis_Dashboard
 npm install
 npm run dev     # http://localhost:5173 (demo data until you add keys)
-npm test        # 620 unit tests, ~1 s
+npm test        # 622 unit tests, ~1 s
 ```
 
 ---
@@ -202,7 +202,7 @@ npm test        # 620 unit tests, ~1 s
 | Data | Finnhub + TwelveData + FRED free tiers |
 | Storage | Browser localStorage only |
 | Hosting | GitHub Pages, deployed and snapshotted by GitHub Actions |
-| Tests | Vitest: 620 tests over every engine (indicators, scoring, setups, dips, ETFs, long-term, snapshot) |
+| Tests | Vitest: 622 tests over every engine (indicators, scoring, setups, dips, ETFs, long-term, snapshot) |
 
 <details>
 <summary><b>Indicator maths notes</b></summary>

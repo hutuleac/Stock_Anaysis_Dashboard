@@ -3,6 +3,12 @@
 // 400 trading days ≈ 19 monthly bars: monthly RSI(14) needs 15. 250 gave ~12.
 export const TD_DAILY_BARS = 400;
 
+// The reverse of tdValuesToCandles: demo mode feeds its series to the chart this way.
+export const candlesToTdValues = (c) => c.t.map((t, i) => ({
+  datetime: new Date(t * 1000).toISOString().slice(0, 10),
+  open: c.o[i], high: c.h[i], low: c.l[i], close: c.c[i], volume: c.v[i],
+}));
+
 // TwelveData → Finnhub-style synthetic candles.
 // TD /time_series values arrive oldest-first (order=ASC) with string numerics;
 // this is the one shared mapping for all four App.svelte consumption sites.

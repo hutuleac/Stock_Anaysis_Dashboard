@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { DEMO_TICKERS, DEMO_CANDLES, DEMO_MARKET_DATA, DEMO_QUALITY, DEMO_REVENUE_HISTORY } from '../src/lib/demoData.js';
+import { tdValuesToCandles } from '../src/lib/candles.js';
+import { fetchTimeSeries, setDemoSeries } from '../src/lib/api/twelvedata.svelte.js';
 import { resampleWeekly, computeRelativeStrength } from '../src/lib/indicators.js';
 import { computeSetupSignals } from '../src/lib/signals.js';
 import { computeTimingScore } from '../src/lib/timingScore.js';
@@ -100,5 +102,24 @@ describe('demo panels are not empty', () => {
       expect(m.revenueGrowthTTMYoy, sym).toBeTypeOf('number');
       expect(m.netProfitMarginTTM, sym).toBeTypeOf('number');
     }
+  });
+});
+
+describe('demo chart and market cap', () => {
+  it('serves the demo series to the chart, in the shape TwelveData uses, only while demo is on', async () => {
+    setDemoSeries(DEMO_CANDLES);
+    const { data } = await fetchTimeSeries('AAPL', '1day', 400);
+    expect(data).toHaveLength(400);
+    const back = tdValuesToCandles(data), c = DEMO_CANDLES.AAPL;
+    expect(back.c).toEqual(c.c.slice(-400));
+    expect(back.t.at(-1)).toBe(Math.floor(c.t.at(-1) / 86400) * 86400);
+    setDemoSeries(null);
+    expect((await fetchTimeSeries('AAPL', '1day', 400)).data).toBeNull();
+  });
+
+  it('gives market cap in millions of dollars, like Finnhub', () => {
+    const cap = (s) => DEMO_MARKET_DATA[s].metrics.data.metric.marketCapitalization;
+    expect(cap('MSFT')).toBe(2815000); // $2.8T
+    for (const { symbol } of DEMO_TICKERS) expect(cap(symbol)).toBeGreaterThan(500000);
   });
 });

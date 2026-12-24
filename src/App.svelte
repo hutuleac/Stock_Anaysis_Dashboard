@@ -1,6 +1,6 @@
 <script>
   import { getApiKey, getRefreshProgress, refreshAll, fetchSectorETFQuote, getSectorETF, fetchMarketContext, isStorageFull, clearStorageFullFlag, fetchCandles, fetchProfile, fetchSmartMoney, hydrateFromCache, pruneOrphanedCache, delay, setNetworkEnabled, fetchFinancialsReported, fetchHistoricalEarnings, peekCache } from './lib/api/finnhub.svelte.js';
-  import { hasTDApiKey, fetchTimeSeries } from './lib/api/twelvedata.svelte.js';
+  import { hasTDApiKey, fetchTimeSeries, setDemoSeries } from './lib/api/twelvedata.svelte.js';
   import { fetchMacroContext, readMacroFromCache } from './lib/api/fred.js';
   import { detectMarketRegime } from './lib/macro.js';
   import { seedSnapshot } from './lib/snapshot.js';
@@ -83,6 +83,7 @@
   $effect(() => {
     if (getApiKey() && isDemoMode) {
       isDemoMode = false;
+      setDemoSeries(null);
       clearDemoTickers();
       handleRefresh();
     }
@@ -561,6 +562,7 @@
       setMarketContext({ vixPrice: 22.4, spyDowntrend: true, fearGreedValue: 38 });
       setMarketData(buildDemoMarketData());
       hydrateDemoEtfs();
+      setDemoSeries(DEMO_CANDLES);
       isDemoMode = true;
       return;
     }
@@ -854,7 +856,8 @@
       {#if openScan === 'longterm'}<LongTermScanPanel marketContextData={marketContextData} bind:collapsed={() => false, (v) => v && closeScan()} />{/if}
       <WatchlistTable onTickerAdded={handleRefresh} onTickerExpand={loadQualityScoreForTicker} filterSymbols={tableFilter} onClearFilter={closeScan} />
     {:else}
-      <EtfDashboard />
+      <!-- Remounts when demo ends, so an open row drops its sample chart. -->
+      {#key isDemoMode}<EtfDashboard />{/key}
     {/if}
 
     <div class="mt-6 border-t border-border/50 pt-3 flex flex-wrap justify-between gap-x-6 gap-y-1">

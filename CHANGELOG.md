@@ -2,6 +2,11 @@
 
 All notable changes to the Stock Analysis Dashboard. Newest first. The version badge in the app header is read from `package.json`: the minor number moves for each feature round, and patch releases don't change the badge.
 
+## v0.34.2 (2026-12-24): demo mode shows its charts
+
+- In demo mode (no API key and no published snapshot) the price chart was empty. It now draws the sample series the scores are computed from. Intraday views still need a TwelveData key.
+- Demo market caps were a thousand times too small (Microsoft read $2.8B, now $2.8T).
+
 ## v0.34.1 (2026-12-24): valuation without a verdict
 
 - On the Long-Term card, "Valuation vs own 5y" is no longer green when low or orange when high. In our test, stocks priced below their usual level did not beat the average. The numbers are the same; the explanation now says so.
