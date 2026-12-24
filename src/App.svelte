@@ -857,7 +857,9 @@
       <EtfDashboard />
     {/if}
 
-    <div class="mt-6 border-t border-border/50 pt-3 flex justify-end">
+    <div class="mt-6 border-t border-border/50 pt-3 flex flex-wrap justify-between gap-x-6 gap-y-1">
+      <!-- Wording required by the FRED API terms of use. -->
+      <span class="text-[12px] text-text-muted">This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis.</span>
       <span class="text-[13px] text-text-muted hidden sm:block">
         Shortcuts: <kbd class="bg-surface-700 px-1 rounded">R</kbd> refresh &nbsp;
         <kbd class="bg-surface-700 px-1 rounded">Esc</kbd> close &nbsp;

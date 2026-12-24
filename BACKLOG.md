@@ -25,12 +25,13 @@ Forward-looking work only. Shipped features live in the README changelog; curren
 - Spec reference: `docs/superpowers/specs/2026-07-11-ai-export-prompt-design.md`.
 - Cost: **1 call per "Analyze" click, opt-in only**.
 
-### 2. Test the Quality / PEG side of the signals
-- The price-only signals are covered by `npm run backtest`. Quality, PEG, news and F&G need the daily input archive (`scripts/archive.mjs`, collecting since Dec 2026): replay it once it holds 6–12 months.
+### 2. Test what the filings can't show
+- `npm run backtest:quality` covers Quality, P/E vs history, PEG and ACCUMULATE from SEC filings (Dec 2026). Still untested: news, Fear & Greed, analyst beats. They need the daily input archive (`scripts/archive.mjs`) once it holds 6–12 months.
 - Cost: zero calls.
 
 ### 3. Valuation vs own history into the Long-Term status
 - v0.29 shows P/E and P/S vs the stock's own 5-year median on the Long-Term card, display-only. Candidate: demote ACCUMULATE → WATCHLIST when the stock is ≥ 30% above its own norm, or boost when ≥ 15% below.
+- **The Dec 2026 filings backtest speaks against it:** below-own-norm names did not do better, above-norm names did not do worse.
 - Changes classification, so it needs the same replay check as v0.28 before shipping. Cost: zero calls.
 
 ### 4. STRONG_LONG threshold review

@@ -2,6 +2,12 @@
 
 All notable changes to the Stock Analysis Dashboard. Newest first. The version badge in the app header is read from `package.json`: the minor number moves for each feature round, and patch releases don't change the badge.
 
+## v0.33.1 (2026-12-24): a backtest for the fundamentals
+
+- **`npm run backtest:quality`** replays the Quality Score, P/E vs own history, PEG and Long-Term ACCUMULATE since 2016, using the companies' own filings from SEC EDGAR, each counted only from the day it was published. It runs locally; data and results stay out of the repo.
+- **What it says:** the "good companies, below their usual price" rule did not beat the average large US company over the following 6 or 12 months. Read that list as names to study, not as an advantage.
+- The footer carries the notice the FRED API terms ask for.
+
 ## v0.33 (2026-12-24): companies first, chart setups second
 
 - **Today starts with good companies below their usual price**: Quality 60 or more and a P/E at least 15% below its own 5-year median. A name is left out when P/S says it is expensive, and marked when it has under three years of history. Some days the list is empty. It is a list to study: this rule is not tested yet either.
