@@ -28,6 +28,7 @@ Forward-looking work only. Shipped features live in the README changelog; curren
 ### 2. Longer price history for back-testing the long-term signals
 - Today each ticker has ~400 daily bars (≈19 months): enough for monthly RSI, too short to test whether ACCUMULATE / ETF ACT actually preceded good 6–12 month returns. The v0.28–v0.29 calibrations used that window (scratchpad replays over `snapshot.json`).
 - Add ~10 years of weekly candles to the `close` snapshot run; a repo script that replays Timing / ETF entry over it and reports hit rates.
+- Covers setups, Timing and ETF scores, which only need candles. Quality / PEG need the daily input archive (`scripts/archive.mjs`, collecting since Dec 2026).
 - Cost: **≈26 extra TwelveData calls per close run** (snapshot job only, not the browser).
 
 ### 3. Valuation vs own history into the Long-Term status

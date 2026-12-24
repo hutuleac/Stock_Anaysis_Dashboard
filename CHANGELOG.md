@@ -2,6 +2,10 @@
 
 All notable changes to the Stock Analysis Dashboard. Newest first. The version badge in the app header is read from `package.json`: the minor number moves for each feature round, and patch releases don't change the badge.
 
+## v0.32.3 (2026-12-24): a daily archive of the inputs
+
+- **Each close is now saved** to a private repo: quotes, metrics, financials, earnings, news, analysts, Fear & Greed and macro, about 37 KB a day. Quality and PEG can't be reconstructed for a past date, so this is what makes it possible to check later whether the signals worked. No extra API calls; price history is left out because it can be downloaded again.
+
 ## v0.32.2 (2026-12-24): the table shows the right scores
 
 - **Scores in the table include the Quality Score.** It was calculated but only reached the table once you opened a row, so scores, badges, the Today strip, the Long-Term scan and "Rank watchlist with AI" ran without it. On the Dec 23 close all 14 scores and 8 of 14 badges were wrong: NVDA read 63 LEAN LONG instead of 77 STRONG with Long-Term ACCUMULATE; RKLB, HOOD, TSLA and AAOI read NEUTRAL instead of LEAN SHORT.
