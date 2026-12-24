@@ -38,6 +38,11 @@ Forward-looking work only. Shipped features live in the README changelog; curren
 ### 4. STRONG_LONG threshold review
 - v0.30's fundamentals-led score puts 6 of 14 watchlist names at STRONG_LONG (≥ 72). Raising the band to 77 would leave 4 (NVDA, LLY, CRDO, GOOGL). One line in `BADGE_BANDS`; decide after a few weeks of live readings.
 
+### 5. Encrypted snapshot
+- Encrypt `snapshot.json` in the deploy job (AES-GCM, key derived from a passphrase kept as a repo secret); the browser asks for the passphrase once per device and decrypts before `seedSnapshot`. Without it, visitors get demo mode instead of real data.
+- The job has to decrypt too: `open` and `reuse` start from the live snapshot, and `archive.mjs` reads the plain one.
+- Trade-off: the no-keys view with real data goes away for anyone without the passphrase. Cost: zero calls.
+
 ---
 
 ## Parked / decided against
