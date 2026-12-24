@@ -2,21 +2,24 @@
 
 # 📈 Stock Analysis Dashboard
 
-### Your pre-market analyst, in a browser tab.
+### Know what changed in the companies you follow.
 
-Scores every stock on your watchlist, spots entries before they happen,<br/>
-and explains every call in plain English. Free, private, no backend.
+Scores every stock on your watchlist, separates good companies from good charts,<br/>
+and explains each score in plain English. Free, private, no backend.
 
 [![Open the dashboard](https://img.shields.io/badge/Open_the_dashboard-no_signup-2ea043?style=for-the-badge&logo=githubpages&logoColor=white)](https://hutuleac.github.io/Stock_Anaysis_Dashboard/)
 &nbsp;
 [![Deploy](https://img.shields.io/github/actions/workflow/status/hutuleac/Stock_Anaysis_Dashboard/deploy.yml?style=for-the-badge&label=snapshot&logo=github)](https://github.com/hutuleac/Stock_Anaysis_Dashboard/actions/workflows/deploy.yml)
 
-![Version](https://img.shields.io/badge/version-0.27-blue)
-![Tests](https://img.shields.io/badge/tests-620_passing-brightgreen?logo=vitest&logoColor=white)
+![Version](https://img.shields.io/github/package-json/v/hutuleac/Stock_Anaysis_Dashboard?label=version&color=blue)
 ![Svelte 5](https://img.shields.io/badge/Svelte_5-FF3E00?logo=svelte&logoColor=white)
 ![Cost](https://img.shields.io/badge/cost-%240_·_free_API_tiers-555)
 
-<img src="docs/screenshots/01-overview.png" alt="Dashboard overview: market context, today's signals, scans and the scored watchlist" width="100%"/>
+<img src="docs/screenshots/demo.gif" alt="A short tour: what changed today, a stock opened with its chart and risk, the long-term card, then the ETF view" width="100%"/>
+
+<sub>All images show the built-in demo mode. Prices, scores and events are sample data.</sub>
+
+**[What it answers](#-what-it-answers)** · **[Does it beat the market?](#-does-it-beat-the-market)** · **[How it works](#%EF%B8%8F-how-it-works)** · **[Get started](#-get-started)** · **[Privacy](#-privacy)**
 
 </div>
 
@@ -26,7 +29,7 @@ and explains every call in plain English. Free, private, no backend.
 
 **[→ hutuleac.github.io/Stock_Anaysis_Dashboard](https://hutuleac.github.io/Stock_Anaysis_Dashboard/)**
 
-No account, no API key, no install. A scheduled job refreshes the data **twice every trading day**, around the US open and after the close, so the page opens instantly with real numbers.
+No account, no API key, no install. A scheduled job refreshes the data during US market hours and after the close, so the page opens instantly with real numbers.
 
 Want live prices mid-session? Add your own free API keys in ⚙ Settings and press **Refresh**.
 
@@ -36,27 +39,33 @@ Want live prices mid-session? Add your own free API keys in ⚙ Settings and pre
 
 ### "What deserves my attention today?"
 
-The **Today** strip starts with what changed in your companies: a new quarterly report, the Quality Score crossing 60, profit or revenue turning. Chart setups across stocks and ETFs sit on a second line; they describe the chart (`Confirmed`, `Forming`) and are not proven as timing. The **Scans** line summarises three watchlist-wide radars. Click one to open it, and the table filters to just those tickers.
+The **Today** strip compares each company with your last visit and tells you what is new: a quarterly report, the Quality Score crossing 60, profit or revenue turning. Orange means something got worse.
 
-<img src="docs/screenshots/03-scans.png" alt="Setup Radar open, watchlist filtered to its tickers" width="100%"/>
+<img src="docs/screenshots/01-overview.png" alt="Overview: market context, what changed in your companies, scans and the scored watchlist" width="100%"/>
+
+### "What does the chart look like across my list?"
+
+The **Scans** line sums up three watchlist-wide radars. Click one to open it, and the table filters to just those tickers. Labels such as `Confirmed` and `Forming` describe the chart; they are not buy signals.
+
+<img src="docs/screenshots/03-scans.png" alt="Setup Radar open, with the watchlist filtered to its tickers" width="100%"/>
 
 | Radar | Looks for |
 |---|---|
-| **Setup Radar** | Weekly **Pullback** (buy weakness before the turn) and **Breakout** (buy strength as a trend starts) setups, each gated on growth and valuation |
+| **Setup Radar** | Weekly **Pullback** (weakness that may be ending) and **Breakout** (a trend that may be starting) setups, each gated on growth and valuation |
 | **Dip Hunter** | Quality companies on sale: a strict quality gate first, then a 0–10 dip score (oversold, drawdown, fear, turn, insider buying…) |
-| **Long-term** | Accumulation zones where **timing** and **quality** line up at the same time |
+| **Long-term** | Names where **timing** and **quality** line up at the same time |
 
-### "Is this a good entry, right now?"
+### "What is the risk if I buy here?"
 
-Click any row for the deep dive: one verdict sentence, the chart, where your stop and target sit, and which setups are live. Every setup shows what it's still **waiting on**, e.g. `waiting on Structure Breakout +3`.
+Click any row for the deep dive: the chart, where a stop and a target would sit, how much you risk for what you could gain, and which setups are active. Every setup shows what it's still **waiting on**, e.g. `waiting on Structure Breakout +3`.
 
-<img src="docs/screenshots/02-deep-dive.png" alt="Expanded row: chart with EMAs and Bollinger Bands, Entry and Risk, setup readiness" width="100%"/>
+<img src="docs/screenshots/02-deep-dive.png" alt="Expanded row: one-year chart with moving averages and Bollinger Bands, Entry and Risk, setups" width="100%"/>
 
 ### "Is it a company worth holding?"
 
-The **Long-Term** card splits the decision into two scores that never blend: **Timing** (is it cheap *now*?) and **Quality** (cash, balance sheet, profit, earnings). Every row shows how many points are left, so a 29 reads as "21 points from the watchlist band" rather than an abstract number. It also shows five years of revenue and a plain-English "why this score".
+The **Long-Term** card splits the decision into two scores that never blend: **Timing** (has the price pulled back and steadied?) and **Quality** (cash, balance sheet, profit, earnings). Every row shows how many points are left, so a 65 reads as "5 points from strong timing" rather than an abstract number. It also shows five years of revenue and a plain-English "why this score".
 
-<img src="docs/screenshots/04-long-term.png" alt="Long-Term Setup card: timing and quality breakdown, why this score, revenue 5y" width="100%"/>
+<img src="docs/screenshots/04-long-term.png" alt="Long-Term card: timing and quality breakdown, why this score, revenue 5y" width="100%"/>
 
 ### "Which ETF do I add, and which do I trim?"
 
@@ -72,6 +81,19 @@ A dedicated view for **Ireland-domiciled UCITS ETFs**, the kind European investo
 
 ---
 
+## 🧪 Does it beat the market?
+
+**Not that we could show, and the app says so.** We replayed its own rules on about ten years of history, using only what was known on each date:
+
+- **Chart setups, timing and ETF scores** did no better than buying the same stock or fund in an average week.
+- **Quality and valuation rules**, rebuilt from SEC filings, did not reliably beat the average large US company.
+
+So chart setups are shown in neutral colours, the "cheap good companies" list was removed, and the Today strip reports news about your companies instead of buy ideas. The 0–100 score blends in news and analyst data that can't be rebuilt for past dates, so it is untested. Use the dashboard to understand a company and size up the risk, not as a signal service.
+
+The code is in [`scripts/backtest.mjs`](scripts/backtest.mjs) and [`scripts/backtest-quality.mjs`](scripts/backtest-quality.mjs), so you can run it yourself.
+
+---
+
 ## ⚙️ How it works
 
 ```mermaid
@@ -79,7 +101,7 @@ flowchart LR
     FH[("Finnhub<br/>prices · fundamentals<br/>news")]
     TD[("TwelveData<br/>price history")]
     FR[("FRED<br/>macro")]
-    JOB["⏰ GitHub Actions<br/>intraday · after the close<br/>New York time, weekdays"]
+    JOB["⏰ GitHub Actions<br/>market hours · after the close<br/>weekdays"]
     SNAP["📦 snapshot.json<br/>on GitHub Pages"]
     YOU["💻 Your browser<br/>computes every score"]
     REF["🔄 Refresh (optional)<br/>live prices with<br/>your own keys"]
@@ -119,7 +141,7 @@ The score is built for a months-to-years horizon: fundamentals lead (55% — PEG
 
 | Provider | Free limit | The scheduled job uses | Your Refresh uses |
 |---|---|---|---|
-| [Finnhub](https://finnhub.io/register) | 60 calls/min | ~140 at close, ~26 at open | ~26 price calls (~34 s) |
+| [Finnhub](https://finnhub.io/register) | 60 calls/min | ~140 at close, ~40 intraday | ~26 price calls (~34 s) |
 | [TwelveData](https://twelvedata.com/register) | 800/day · 8/min | ~26 at close | 0 (price history comes from the snapshot) |
 | [FRED](https://fred.stlouisfed.org/docs/api/api_key.html) | 120/min | 5 per deploy | 0 |
 
@@ -137,7 +159,7 @@ The score is built for a months-to-years horizon: fundamentals lead (55% — PEG
 2. Add three repo secrets: `FINNHUB_API_KEY`, `TWELVEDATA_API_KEY`, `FRED_API_KEY`.
 3. Set **Settings → Pages → Source** to *GitHub Actions*.
 4. In `.github/workflows/deploy.yml`, point `LIVE_URL` at your own Pages URL.
-5. Run the workflow once (`gh workflow run deploy.yml`). After that the schedule takes over.
+5. Run the workflow once (`gh workflow run deploy.yml`). After that the schedule takes over. GitHub can start scheduled runs hours late; for on-time data, have an external cron service trigger the workflow with `mode=auto`.
 
 **Develop locally:**
 
@@ -151,7 +173,7 @@ npm test        # 620 unit tests, ~1 s
 
 ---
 
-## 🔒 Privacy, honestly
+## 🔒 Privacy
 
 - **Your keys** live in your browser's localStorage and go only to Finnhub and TwelveData.
 - **Your watchlist and settings** never leave your browser.
@@ -199,7 +221,7 @@ npm test        # 620 unit tests, ~1 s
 
 <div align="center">
 
-**[Changelog](CHANGELOG.md)** · **[Latest QA report](docs/QA_2026-09-24_improvements.md)** · **[Backlog](BACKLOG.md)**
+**[Changelog](CHANGELOG.md)** · **[Backlog](BACKLOG.md)**
 
 <sub>Built for learning and decision support. Not financial advice: always do your own research.</sub>
 
