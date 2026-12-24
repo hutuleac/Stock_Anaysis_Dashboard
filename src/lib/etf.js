@@ -2,7 +2,7 @@
 // Signals run on the US-listed proxy of each UCITS ETF (see etflist store).
 import { computeRSI, emaArray, computeMACD, computeRelativeStrength, realizedVol } from './indicators.js';
 import { detectDivergence } from './signals.js';
-import { scoreTierHint, rankGaps } from './readiness.js';
+import { scoreTierHint, rankGaps, readinessLabel } from './readiness.js';
 
 const round1 = (v) => Math.round(v * 10) / 10;
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
@@ -240,7 +240,7 @@ export function generateEtfThesis(sig) {
       : 'No exit signals firing — no exhaustion pressure visible.';
   } else {
     const parts = firing.map(c => `${c.label.toLowerCase()} (${c.detail})`).join(', ');
-    first = `${entryLed ? 'Entry' : 'Exit'} case ${lead.score}/10 (${lead.readiness}): ${parts}.`;
+    first = `${entryLed ? 'Entry' : 'Exit'} case ${lead.score}/10 (${readinessLabel(lead.readiness)}): ${parts}.`;
   }
 
   const trendPhrase = TREND_PHRASE[ind.trendState] ?? null;

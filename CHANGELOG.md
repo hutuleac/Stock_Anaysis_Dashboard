@@ -2,6 +2,14 @@
 
 All notable changes to the Stock Analysis Dashboard. Newest first. The version badge in the app header is read from `package.json`: the minor number moves for each feature round, and patch releases don't change the badge.
 
+## v0.33 (2026-12-24): companies first, chart setups second
+
+- **Today starts with good companies below their usual price**: Quality 60 or more and a P/E at least 15% below its own 5-year median. A name is left out when P/S says it is expensive, and marked when it has under three years of history. Some days the list is empty. It is a list to study: this rule is not tested yet either.
+- **Chart setups moved to a second, closed line** and read as a description: Confirmed / Forming / Early instead of ACT / SOON / WATCH, in neutral colours instead of green and amber. The 10-year backtest found no proven timing value in them. ETF signals say Entry / Exit instead of BUY / SELL.
+- **Notifications** fire only when a good company enters the list, not for every setup.
+- **AI prompts** tell the AI that setups describe the chart and are not a reason to buy. Prompts you edited are kept as they are.
+- Scores, the STRONG / LEAN badges and the Long-Term status are unchanged.
+
 ## v0.32.4 (2026-12-24): a backtest for the price-based signals
 
 - **`npm run backtest`** replays the weekly setups, the Timing Score and the ETF entry/exit scores on about 10 years of prices, using the app's own engines, and compares what followed with an ordinary week of the same ticker. It runs locally with your TwelveData key (about 7 minutes the first time) and keeps data and results out of the repo. Nothing changes in the app.

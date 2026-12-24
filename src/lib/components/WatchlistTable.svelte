@@ -4,7 +4,7 @@
   import { searchTicker } from '../api/finnhub.svelte.js';
   import { computeScore, computeScoreZScore, getBadgeStyle, getScoreVelocity, getScoreHistory, getMarketContext, BADGE_BANDS } from '../scoring.js';
   import { tickerSetups } from '../radar.js';
-  import { reconcileVerdict, readinessStyle, signalChips } from '../readiness.js';
+  import { reconcileVerdict, readinessLabel, readinessStyle, signalChips } from '../readiness.js';
   import { proximityTo52wHigh } from '../indicators.js';
   import { tooltip as tipAction } from '../actions/tooltip.js';
   import { TIPS } from '../tooltipDefs.js';
@@ -488,7 +488,7 @@
   <!-- Readiness chips: the ticker's one home for what the scan panels say. -->
   {#snippet signalChipList(chips)}
     {#each chips as c}
-      <span class="px-1.5 py-0.5 rounded text-[12px] font-semibold whitespace-nowrap" style={c.status ? ltStatusStyle(c.status) : readinessStyle(c.readiness)}>{c.label} {c.status ? LT_CHIP[c.status] : c.readiness}</span>
+      <span class="px-1.5 py-0.5 rounded text-[12px] font-semibold whitespace-nowrap" style={c.status ? ltStatusStyle(c.status) : readinessStyle(c.readiness)}>{c.label} {c.status ? LT_CHIP[c.status] : readinessLabel(c.readiness)}</span>
     {/each}
   {/snippet}
 
@@ -640,7 +640,7 @@
       {#each [['Pullback', rows.pullback], ['Breakout', rows.momentum]] as [label, r]}
         <div class="flex flex-wrap sm:flex-nowrap items-baseline gap-x-2 text-[13px]">
           <span class="w-20 shrink-0 text-text-secondary">{label}</span>
-          <span class="w-14 text-center rounded text-[12px] font-semibold shrink-0" style={readinessStyle(r.readiness)}>{r.readiness}</span>
+          <span class="w-20 text-center rounded text-[12px] font-semibold shrink-0" style={readinessStyle(r.readiness)}>{readinessLabel(r.readiness)}</span>
           <span class="font-mono text-text-muted w-12 shrink-0">{r.score != null ? `${r.score}/10` : '—'}</span>
           {#if r.readiness !== 'WAIT' && !r.inRadar}
             <span class="text-text-muted basis-full sm:basis-auto sm:flex-1 min-w-0 pl-[5.5rem] sm:pl-0">filtered out by the {label === 'Breakout' ? 'leaders / quality' : 'quality'} gate</span>
@@ -651,7 +651,7 @@
       {/each}
       <div class="flex flex-wrap sm:flex-nowrap items-baseline gap-x-2 text-[13px]">
         <span class="w-20 shrink-0 text-text-secondary">Dip</span>
-        <span class="w-14 text-center rounded text-[12px] font-semibold shrink-0" style={readinessStyle(rows.dip?.readiness ?? 'WAIT')}>{rows.dip?.readiness ?? 'WAIT'}</span>
+        <span class="w-20 text-center rounded text-[12px] font-semibold shrink-0" style={readinessStyle(rows.dip?.readiness ?? 'WAIT')}>{readinessLabel(rows.dip?.readiness ?? 'WAIT')}</span>
         <span class="font-mono text-text-muted w-12 shrink-0">{rows.dip ? `${rows.dip.score}/10` : '—'}</span>
         <span class="text-text-muted basis-full sm:basis-auto sm:flex-1 min-w-0 pl-[5.5rem] sm:pl-0">{rows.dip ? [rows.dip.tierHint, gapText(rows.dip.waitingOn) && `waiting on ${gapText(rows.dip.waitingOn)}`].filter(Boolean).join(' · ') : 'not a quality dip right now'}</span>
       </div>

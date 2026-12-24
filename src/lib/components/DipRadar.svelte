@@ -1,7 +1,6 @@
 <script>
   import { hasTDApiKey } from '../api/twelvedata.svelte.js';
-  import { readinessColor, readinessStyle } from '../readiness.js';
-  import { toneColor } from '../tone.js';
+  import { readinessColor, readinessLabel, readinessStyle, scoreColor } from '../readiness.js';
   import { getTickers, getTickerData, selectTicker } from '../stores/watchlist.svelte.js';
   import { computeDipRadar } from '../dip.js';
   import { tooltip as tipAction } from '../actions/tooltip.js';
@@ -17,7 +16,6 @@
     });
   });
 
-  const scoreColor = (s) => toneColor(s >= 7 ? 'good' : s >= 5 ? 'partial' : 'waiting');
   const componentSummary = (h) => h.components.map(c => `${c.label} ${c.score}/${c.max}`).join(' · ');
   const comp = (h, label) => h.components.find(c => c.label === label);
   const waitingOnText = (h) => h.waitingOn?.length
@@ -34,7 +32,7 @@
         <span class="text-xs font-semibold text-text-muted uppercase tracking-wider cursor-default" use:tipAction={TIPS.dipRadar}>▼ Dip Hunter</span>
         <span class="text-[12px] text-text-muted hidden sm:inline">quality stocks on sale</span>
         {#if hits.length}
-          <span class="text-[12px] bg-bull-strong/20 text-bull-strong px-1.5 py-0.5 rounded font-semibold">{hits.length}</span>
+          <span class="text-[12px] bg-surface-600 text-text-primary px-1.5 py-0.5 rounded font-semibold">{hits.length}</span>
         {/if}
       </div>
       <span class="text-text-muted text-xs">{collapsed ? '▸' : '▾'}</span>
@@ -62,17 +60,17 @@
 
                 <!-- Readiness -->
                 <span
-                  class="text-[12px] px-1.5 py-0.5 rounded sm:w-14 shrink-0 text-center cursor-default" style={readinessStyle(h.readiness)}
+                  class="text-[12px] px-1.5 py-0.5 rounded sm:w-20 shrink-0 text-center cursor-default" style={readinessStyle(h.readiness)}
                   use:tipAction={() => ({
                     ...TIPS.radarReadiness,
                     current: {
-                      value: h.readiness,
+                      value: readinessLabel(h.readiness),
                       label: h.readiness === 'ACT' ? 'fear + oversold + quality aligned'
                         : [h.tierHint, waitingOnText(h)].filter(Boolean).join(' — '),
                       color: readinessColor(h.readiness),
                     },
                   })}
-                >{h.readiness}</span>
+                >{readinessLabel(h.readiness)}</span>
 
                 <!-- RSI -->
                 <span
@@ -100,7 +98,7 @@
 
                 <!-- Turn (MACD bullish cross) -->
                 <span
-                  class="text-[12px] px-1.5 py-0.5 rounded shrink-0 cursor-default {comp(h, 'Turn').score > 0 ? 'bg-bull-strong/20 text-bull-strong' : 'bg-surface-600 text-text-muted'}"
+                  class="text-[12px] px-1.5 py-0.5 rounded shrink-0 cursor-default {comp(h, 'Turn').score > 0 ? 'bg-surface-600 text-text-primary' : 'bg-surface-600 text-text-muted'}"
                   use:tipAction={() => ({
                     ...TIPS.macd,
                     current: {
@@ -126,7 +124,7 @@
 
                 <!-- OBV divergence -->
                 <span
-                  class="text-[12px] px-1.5 py-0.5 rounded shrink-0 cursor-default {comp(h, 'OBV').score > 0 ? 'bg-bull-strong/20 text-bull-strong' : 'bg-surface-600 text-text-muted'}"
+                  class="text-[12px] px-1.5 py-0.5 rounded shrink-0 cursor-default {comp(h, 'OBV').score > 0 ? 'bg-surface-600 text-text-primary' : 'bg-surface-600 text-text-muted'}"
                   use:tipAction={() => ({
                     ...TIPS.obv,
                     current: { value: comp(h, 'OBV').detail, label: '', color: comp(h, 'OBV').score > 0 ? '#22c55e' : '#6b7280' },
@@ -139,7 +137,7 @@
                     class="text-[12px] px-1.5 py-0.5 rounded bg-bear-strong/20 text-bear-strong shrink-0 cursor-default"
                     use:tipAction={() => ({
                       ...TIPS.adx,
-                      current: { value: `ADX ${h.risk.adx}`, label: 'Strong, still-accelerating downtrend — capped at WATCH', color: '#ef4444' },
+                      current: { value: `ADX ${h.risk.adx}`, label: 'Strong, still-accelerating downtrend — capped at Early', color: '#ef4444' },
                     })}
                   >⚠ trend {h.risk.adx}</span>
                 {/if}
