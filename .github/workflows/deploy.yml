@@ -71,6 +71,7 @@ jobs:
         env:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
       - run: node scripts/snapshot.mjs
+        id: snapshot
         env:
           SNAPSHOT_MODE: ${{ needs.gate.outputs.mode }}
           SNAPSHOT_TIMED: ${{ github.event_name == 'schedule' || inputs.mode == 'auto' }}
@@ -97,3 +98,22 @@ jobs:
       - uses: actions/deploy-pages@v5
         id: retry
         if: steps.deployment.outcome == 'failure'
+
+      # Save the close's inputs to the private data repo (scripts/archive.mjs).
+      # After the deploy, so a failure here shows as a red run with the site
+      # already updated; runs even if the deploy failed, the data is still good.
+      - uses: actions/checkout@v7
+        if: ${{ !cancelled() && steps.snapshot.outcome == 'success' }}
+        id: data
+        with:
+          repository: hutuleac/dashboard-data
+          ssh-key: ${{ secrets.DATA_REPO_DEPLOY_KEY }}
+          path: .archive
+      - if: ${{ !cancelled() && steps.data.outcome == 'success' }}
+        run: |
+          node scripts/archive.mjs .archive
+          cd .archive
+          git add -A
+          git diff --cached --quiet && exit 0
+          git -c user.name='snapshot job' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "close $(git diff --cached --name-only | xargs -n1 basename -s .json.gz)"
+          git push -q
