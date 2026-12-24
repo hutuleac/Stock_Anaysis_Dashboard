@@ -2,8 +2,8 @@
 // snapshot and merges it into a prompt template for external LLMs.
 // Pure logic, display-only: reads data already on the ticker object,
 // no API calls, nothing here feeds computeScore or the setup engines.
-import { computeScore, getDaysToEarnings } from './scoring.js';
-import { computePEG, valuationVsHistory } from './valuation.js';
+import { computeScore, getBadgeStyle, getDaysToEarnings } from './scoring.js';
+import { computePEG, trailingPE, valuationVsHistory } from './valuation.js';
 import { pct52wRange } from './indicators.js';
 import { tickerSetups } from './radar.js';
 import { readinessLabel } from './readiness.js';
@@ -11,7 +11,7 @@ import { buildLongTermSetup } from './longTermSetup.js';
 
 const NA = 'n/a';
 // Shared by every template: how to read the snapshot, and the answer shape (phone-first).
-const CONTEXT = `How to read it: I invest on a months-to-years horizon. DASHBOARD SCORE is 0–100 (≥72 strong long, ≤28 strong short) weighted 55% fundamentals / 35% technicals / 10% sentiment. LONG-TERM is a quality gate (0–100, ≥60 passes) × entry timing (0–100, ≥70 strong). Setup and dip scores are 0–10 with stages None < Early < Forming < Confirmed. They describe the chart pattern; my own backtest found no proven timing value in them, so do not treat them as a reason to buy or sell now. The data is cached and may be a day old — check the live price first and say if it moved materially.`;
+const CONTEXT = `How to read it: I invest on a months-to-years horizon. DASHBOARD SCORE is 0–100 (72+ strong, 58+ good, 42+ neutral, 28+ weak, below that very weak) weighted 55% fundamentals / 35% technicals / 10% sentiment. LONG-TERM is a quality gate (0–100, ≥60 passes) × entry timing (0–100, ≥70 strong). Setup and dip scores are 0–10 with stages None < Early < Forming < Confirmed. They describe the chart pattern; my own backtest found no proven timing value in them, so do not treat them as a reason to buy or sell now. The data is cached and may be a day old — check the live price first and say if it moved materially.`;
 const FORMAT = `Answer format (I read this on my phone): start with a one-line verdict in bold, then short bullets, under 300 words. Mark what came from my snapshot vs. what you found online, give sources with dates, and say "unknown" rather than guess.`;
 
 function num(v) { return typeof v === 'number' && Number.isFinite(v) ? v : null; }
@@ -57,7 +57,7 @@ export function buildStockSnapshot(ticker, d, marketCtx, scoreHistory = []) {
   const bbLine = num(ind.bb?.upper) !== null && price !== null
     ? (price > ind.bb.upper ? 'above upper band' : num(ind.bb?.lower) !== null && price < ind.bb.lower ? 'below lower band' : 'inside bands')
     : NA;
-  const pe = num(m.peNormalizedAnnual) ?? num(m.peBasicExclExtraTTM);
+  const pe = num(trailingPE(m));
   const eps = num(m.epsGrowthTTMYoy);
   const peg = eps !== null && pe !== null ? computePEG(pe, eps) : null;
   const sm = d?.smartMoney?.data;
@@ -75,7 +75,7 @@ export function buildStockSnapshot(ticker, d, marketCtx, scoreHistory = []) {
     `Snapshot date: ${new Date().toISOString().slice(0, 10)} (data from my offline dashboard — verify anything time-sensitive)`,
     '',
     `PRICE: ${price !== null ? `$${price}` : NA} (${fmtSigned(q.dp)} today) · 52w range position: ${fmt(rangePos, '%')} · 20d ROC ${fmtSigned(ind.roc20)} · 60d ROC ${fmtSigned(ind.roc60)}`,
-    `DASHBOARD SCORE: ${fmt(s.score)}/100 — ${s.badge ?? NA}, conviction ${s.convictionLabel ?? NA}` +
+    `DASHBOARD SCORE: ${fmt(s.score)}/100 — ${s.badge ? getBadgeStyle(s.badge).label : NA}, conviction ${s.convictionLabel ?? NA}` +
       ` (technical ${fmt(s.technical)}, fundamental ${fmt(s.fundamental)}, sentiment ${fmt(s.sentiment)})` +
       (s.regimeNote ? ` · note: ${s.regimeNote}` : ''),
     `TECHNICALS (daily): RSI ${rsi !== null ? `${rsi} (${rsiLabel(rsi)}, ${ind.rsiDirection ?? NA})` : NA} · MACD ${macdLine} · ADX ${fmt(ind.adx)} · Stoch %K ${fmt(ind.stochK)} · EMA stack: ${ind.emaStack ?? NA} · Bollinger: ${bbLine} · ATR ${fmt(ind.atr)} (weekly ${fmt(d?.weekly?.atr)})`,
@@ -111,7 +111,7 @@ function historyLines(d, m, scoreNow, scoreHistory) {
 export function buildWatchlistLine(ticker, d, marketCtx) {
   const q = d?.quote?.data ?? {}, m = d?.metrics?.data?.metric ?? {};
   const s = computeScore(d ?? {});
-  const pe = num(m.peNormalizedAnnual) ?? num(m.peBasicExclExtraTTM);
+  const pe = num(trailingPE(m));
   const peg = pe !== null && num(m.epsGrowthTTMYoy) !== null ? computePEG(pe, m.epsGrowthTTMYoy) : null;
   const lt = d ? buildLongTermSetup(d.timingScore ?? null, d.qualityScore ?? null, { fearGreed: num(marketCtx?.fearGreedValue), creditStress: marketCtx?.macro?.creditStress ?? null }) : null;
   const setups = d ? tickerSetups(ticker.symbol, d) : null;

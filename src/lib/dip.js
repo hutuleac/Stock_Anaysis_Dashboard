@@ -4,7 +4,7 @@
 // relative strength / value / smart money / OBV accumulation.
 // Reads data already on the ticker object — no API calls, no scoring changes.
 import { computeScore } from './scoring.js';
-import { computePEG } from './valuation.js';
+import { computePEG, trailingPE } from './valuation.js';
 import { scoreTierHint, rankGaps } from './readiness.js';
 import { QUALITY_GATE } from './longTermSetup.js';
 
@@ -19,7 +19,7 @@ function gateMetrics(data) {
   const eps = num(m.epsGrowthTTMYoy) ?? num(m.epsGrowth3Y);
   const rev = num(m.revenueGrowthTTMYoy);
   const margin = num(m.netProfitMarginTTM) ?? num(m.netMargin);
-  const peg = eps !== null ? computePEG(m.peNormalizedAnnual ?? m.peBasicExclExtraTTM ?? null, eps) : null;
+  const peg = eps !== null ? computePEG(trailingPE(m), eps) : null;
   // One definition of "quality company" across Dip Hunter and Long-Term: when
   // the Quality Score is known it is the gate, so the two panels can't disagree
   // on the same name. A good company with one down year (negative EPS/revenue

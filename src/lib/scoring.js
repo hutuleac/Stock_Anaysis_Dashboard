@@ -1,4 +1,4 @@
-import { computePEG } from './valuation.js';
+import { computePEG, trailingPE } from './valuation.js';
 
 // Scoring engine — Technical 35% / Fundamental 55% / Sentiment 10% (v0.30:
 // months-to-years horizon). Fundamental = PEG (P/E fallback) + EPS growth +
@@ -174,7 +174,7 @@ export function computeScore(tickerData, marketContext = _marketContext) {
   // F1: PEG (P/E ÷ EPS growth) where it exists — growth-adjusted, so a 30×
   // compounder isn't marked down as "premium". P/E bands only when PEG is
   // undefined (growth ≤ 0 or no P/E).
-  const pe = metrics['peNormalizedAnnual'] ?? metrics['peBasicExclExtraTTM'];
+  const pe = trailingPE(metrics);
   const epsGrowth = metrics['epsGrowthTTMYoy'] ?? metrics['epsGrowth3Y'];
   const peg = computePEG(pe ?? null, epsGrowth ?? null);
   if (peg != null) {
@@ -503,7 +503,7 @@ export function generateThesis(tickerData, scoreResult) {
   if (ema50 && quote.c) {
     const pct = ((quote.c - ema50) / ema50) * 100;
     if (pct > 5)       bulls.push(`Price is ${pct.toFixed(1)}% above the EMA50 — momentum is intact.`);
-    else if (pct > 0)  bulls.push(`Holding just above the EMA50 — a constructive setup.`);
+    else if (pct > 0)  bulls.push(`Just above the EMA50 — the short-term trend is holding.`);
     else if (pct > -5) bears.push(`Trading ${Math.abs(pct).toFixed(1)}% below the EMA50 — trend is weakening.`);
     else               bears.push(`Price is well below the EMA50 (${Math.abs(pct).toFixed(1)}%) — technical structure is broken.`);
   }
@@ -514,16 +514,15 @@ export function generateThesis(tickerData, scoreResult) {
     if (pct > 5)       bulls.push(`Above the EMA200 — long-term bull regime confirmed.`);
     else if (pct > 0)  bulls.push(`Just above the EMA200 — long-term trend borderline bullish.`);
     else if (pct > -10) bears.push(`Below the EMA200 — long-term trend is bearish.`);
-    else               bears.push(`Deep below the EMA200 (${Math.abs(pct).toFixed(1)}%) — avoid until reclaimed.`);
+    else               bears.push(`Deep below the EMA200 (${Math.abs(pct).toFixed(1)}%) — the long-term trend is down.`);
   }
 
   const high52 = metrics['52WeekHigh'];
   const low52  = metrics['52WeekLow'];
   if (high52 && low52 && quote.c && high52 > low52) {
     const pos = Math.round(((quote.c - low52) / (high52 - low52)) * 100);
-    if (pos >= 40 && pos <= 70) bulls.push(`At the ${pos}th percentile of its 52-week range — sweet spot for swing entries.`);
-    else if (pos > 85)          bears.push(`Near 52-week highs (${pos}th percentile) — extended, limited upside buffer.`);
-    else if (pos < 20)          bears.push(`Near 52-week lows (${pos}th percentile) — price discovery still ongoing.`);
+    if (pos > 85)      bulls.push('Near its 52-week high — the trend is strong.');
+    else if (pos < 20) bears.push('Near its 52-week low — the price has not recovered.');
   }
 
   if (quote.dp !== undefined && quote.dp !== null) {
@@ -532,9 +531,9 @@ export function generateThesis(tickerData, scoreResult) {
   }
 
   // ── FUNDAMENTAL ──
-  const pe = metrics['peNormalizedAnnual'] ?? metrics['peBasicExclExtraTTM'];
+  const pe = trailingPE(metrics);
   if (pe != null && pe > 0) {
-    if (pe >= 10 && pe <= 25)     bulls.push(`P/E of ${pe.toFixed(1)}× — reasonable valuation for a swing trade.`);
+    if (pe >= 10 && pe <= 25)     bulls.push(`P/E of ${pe.toFixed(1)}× — a reasonable valuation.`);
     else if (pe > 40)             bears.push(`P/E of ${pe.toFixed(1)}× — premium multiple, needs earnings upside to justify.`);
     else if (pe > 0 && pe < 10)   bulls.push(`Cheap valuation at ${pe.toFixed(1)}× earnings.`);
   }
@@ -559,7 +558,7 @@ export function generateThesis(tickerData, scoreResult) {
   if (scoreResult.regimeNote)
     warnings.push(scoreResult.regimeNote + ' — weight technicals lightly.');
   if (scoreResult.spyPenaltyApplied)
-    warnings.push('SPY in downtrend — score penalised; new longs face market headwind.');
+    warnings.push('SPY in downtrend — the score is pulled toward neutral.');
 
   return { bulls: bulls.slice(0, 3), bears: bears.slice(0, 2), warnings };
 }
@@ -569,10 +568,10 @@ export function generateThesis(tickerData, scoreResult) {
 export function getBadgeStyle(badge) {
   switch (badge) {
     case 'STRONG_LONG':  return { bg: 'bg-bull-strong', text: 'text-surface-900', label: 'STRONG' };
-    case 'LEAN_LONG':    return { bg: 'bg-transparent border border-bull-strong', text: 'text-bull-strong', label: 'LEAN LONG' };
+    case 'LEAN_LONG':    return { bg: 'bg-transparent border border-bull-strong', text: 'text-bull-strong', label: 'GOOD' };
     case 'NEUTRAL':      return { bg: 'bg-surface-600', text: 'text-neutral', label: 'NEUTRAL' };
-    case 'LEAN_SHORT':   return { bg: 'bg-transparent border border-bear-weak', text: 'text-bear-weak', label: 'LEAN SHORT' };
-    case 'STRONG_SHORT': return { bg: 'bg-bear-strong', text: 'text-surface-900', label: 'STRONG SHORT' };
+    case 'LEAN_SHORT':   return { bg: 'bg-transparent border border-bear-weak', text: 'text-bear-weak', label: 'WEAK' };
+    case 'STRONG_SHORT': return { bg: 'bg-bear-strong', text: 'text-surface-900', label: 'VERY WEAK' };
     case 'BLOCKED':      return { bg: 'bg-danger', text: 'text-white', label: 'BLOCKED' };
     case 'NO_DATA':      return { bg: 'bg-transparent border border-border', text: 'text-text-muted', label: 'NO DATA' };
     default:             return { bg: 'bg-surface-600', text: 'text-neutral', label: '—' };

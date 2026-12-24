@@ -2,6 +2,14 @@
 
 All notable changes to the Stock Analysis Dashboard. Newest first. The version badge in the app header is read from `package.json`: the minor number moves for each feature round, and patch releases don't change the badge.
 
+## v0.34.3 (2026-12-24): the right P/E, and no more mixed messages
+
+- **P/E now covers the last 12 months everywhere.** It used to show the last fiscal year while the growth next to it covered 12 months, so the same panel could show two different P/Es. This also feeds PEG and the score, so a few scores move slightly.
+- A company that lost money over the last 12 months shows no P/E.
+- **Score labels are now STRONG, GOOD, NEUTRAL, WEAK and VERY WEAK** instead of LEAN LONG, LEAN SHORT and STRONG SHORT. The score is about months to years, not about betting on a fall. The bands are the same.
+- **The texts no longer promise or forbid an entry.** "Quality on sale, long-term entry window" and "avoid until reclaimed" could appear in the same panel. A stock near its 52-week high is no longer listed as a negative, because the score doesn't count it as one.
+- The explanation on the Setup column described labels that no longer existed; it now matches.
+
 ## v0.34.2 (2026-12-24): demo mode shows its charts
 
 - In demo mode (no API key and no published snapshot) the price chart was empty. It now draws the sample series the scores are computed from. Intraday views still need a TwelveData key.

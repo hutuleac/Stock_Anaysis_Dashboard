@@ -146,7 +146,7 @@ describe('v0.32 prompts', () => {
   });
   it('current defaults differ from legacy bodies, so the store upgrade is a real change', async () => {
     const { LEGACY_PROMPT_BODIES } = await import('../src/lib/legacyPrompts.js');
-    expect(LEGACY_PROMPT_BODIES).toHaveLength(8) // 4 from before v0.32 + 4 from v0.32;
+    expect(LEGACY_PROMPT_BODIES).toHaveLength(12); // 4 each: before v0.32, v0.32, v0.33
     for (const t of DEFAULT_TEMPLATES) expect(LEGACY_PROMPT_BODIES).not.toContain(t.body);
   });
 });

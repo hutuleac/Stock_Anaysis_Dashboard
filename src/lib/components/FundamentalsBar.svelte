@@ -2,7 +2,7 @@
   import { readinessColor, readinessLabel } from '../readiness.js';
   import { getTickerData } from '../stores/watchlist.svelte.js';
   import { computeScore, computeScoreZScore } from '../scoring.js';
-  import { computePEG } from '../valuation.js';
+  import { computePEG, trailingPE } from '../valuation.js';
   import { pct52wRange } from '../indicators.js';
   import { tooltip as tipAction } from '../actions/tooltip.js';
   import { TIPS } from '../tooltipDefs.js';
@@ -38,7 +38,7 @@
   const mktCap   = $derived(data?.profile?.marketCapitalization ?? m['marketCapitalization'] ?? null);
   const rs       = $derived(data?.rs ?? null);
   const peg      = $derived(computePEG(
-    m['peNormalizedAnnual'] ?? m['peBasicExclExtraTTM'] ?? null,
+    trailingPE(m),
     m['epsGrowthTTMYoy'] ?? m['epsGrowth3Y'] ?? null,
   ));
   const score    = $derived(computeScore(data));
@@ -76,10 +76,10 @@
     },
     {
       label: 'P/E',
-      value: fmt(m['peNormalizedAnnual'] ?? m['peBasicExclExtraTTM'], '', 'x'),
+      value: fmt(trailingPE(m), '', 'x'),
       note: null,
       color: (() => {
-        const pe = m['peNormalizedAnnual'] ?? m['peBasicExclExtraTTM'];
+        const pe = trailingPE(m);
         if (!pe) return '';
         return pe >= 10 && pe <= 25 ? 'text-bull-strong' : pe > 60 ? 'text-bear-strong' : '';
       })(),

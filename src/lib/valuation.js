@@ -1,5 +1,14 @@
 // Valuation derivations from Finnhub metrics. Pure, display-oriented.
 
+// ── The one P/E ─────────────────────────────────────────────────────────────
+// Last 12 months, because PEG divides it by 12-month growth. Finnhub's
+// peNormalizedAnnual is the last fiscal year and can be a year old (GOOGL read
+// 26.8 when the trailing figure was 15.0), so it is only the last resort.
+export function trailingPE(metric) {
+  if (metric?.epsTTM != null && metric.epsTTM <= 0) return null;
+  return metric?.peTTM ?? metric?.peBasicExclExtraTTM ?? metric?.peNormalizedAnnual ?? null;
+}
+
 // ── PEG ratio = P/E ÷ EPS growth rate (% YoY) ────────────────────────────────
 // PEG < 1 = cheap relative to growth; > 2 = expensive. Undefined when growth is
 // zero/negative or P/E is non-positive (the ratio loses meaning).
@@ -60,7 +69,7 @@ function versus(now, points, years) {
  */
 export function valuationVsHistory(metric, history, years = 5) {
   if (!history) return null;
-  const pe = versus(metric?.peTTM ?? metric?.peBasicExclExtraTTM ?? null, history.pe, years);
+  const pe = versus(trailingPE(metric), history.pe, years);
   const ps = versus(metric?.psTTM ?? null, history.ps, years);
   return pe || ps ? { pe, ps } : null;
 }

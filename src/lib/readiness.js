@@ -57,7 +57,7 @@ export function rankGaps(components, limit = 3) {
 
 // ─── Verdict reconciler ─────────────────────────────────────────────────────
 // The row badge is a short-term score; the setups are forward-looking. They can
-// legitimately disagree (LEAN SHORT today, Pullback SOON in the radar) — this
+// legitimately disagree (WEAK today, Pullback SOON in the radar) — this
 // names the disagreement in one sentence instead of leaving two contradicting
 // labels side by side. `rows` is radar.js's tickerSetups() + the long-term
 // status; only setups the radar actually surfaces (inRadar) count.
@@ -74,7 +74,7 @@ export function reconcileVerdict(badge, rows) {
     return { tone: 'neutral', text: 'Strong score, with a confirmed breakout on the weekly chart' };
   }
   if (longTerm?.status === 'ACCUMULATE') {
-    return { tone: 'good', text: 'Quality on sale — long-term entry window' };
+    return { tone: 'neutral', text: 'Good company with strong timing, though timing has not beaten the market in our tests' };
   }
   return null;
 }

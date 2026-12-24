@@ -146,7 +146,7 @@ src/lib/
     etflist.svelte.js       — UCITS ETF catalog (+US proxy mapping) + proxy candle data
     prompts.svelte.js       — AI prompt templates (localStorage, seeded from DEFAULT_TEMPLATES)
     tooltip.svelte.js
-tests/                — 32 files, 622 tests (~1s). One test file per lib module, same basename.
+tests/                — 33 files, 629 tests (~1s). One test file per lib module, same basename.
 ```
 
 ## Scoring engine (scoring.js)
@@ -313,7 +313,7 @@ The expanded row's indicator bar carries ~29 cards. An `All | Trend Setup | Pull
 
 ## AI export (export.js)
 
-"Copy for AI" — formats the full dashboard reading for a ticker as plain text and merges it into a user-editable prompt template, for pasting into any external LLM chat. Display-only, zero new API calls. Also: `buildWatchlistPrompt` ("Rank watchlist with AI" above the table, one `buildWatchlistLine` per shown ticker) and `buildEtfPrompt` (Copy for AI in the expanded ETF row) — both fixed templates, not user-editable. The stock snapshot carries LONG-TERM, revenue history, valuation vs 5y median and score trend (`getScoreHistory` passed in). Shipped template bodies from before v0.33 live in `legacyPrompts.js`: a stored template still equal to one is upgraded on load, edits are kept. Mobile picks the template via a `<select>` in the sticky bar. Clipboard write is `clipboard.js`. Setup and dip readiness in both stock prompts come from `tickerSetups` (radar.js), never `d.setups`, so the prompt matches the table.
+"Copy for AI" — formats the full dashboard reading for a ticker as plain text and merges it into a user-editable prompt template, for pasting into any external LLM chat. Display-only, zero new API calls. Also: `buildWatchlistPrompt` ("Rank watchlist with AI" above the table, one `buildWatchlistLine` per shown ticker) and `buildEtfPrompt` (Copy for AI in the expanded ETF row) — both fixed templates, not user-editable. The stock snapshot carries LONG-TERM, revenue history, valuation vs 5y median and score trend (`getScoreHistory` passed in). Shipped template bodies from before v0.34.3 live in `legacyPrompts.js`: a stored template still equal to one is upgraded on load, edits are kept. Mobile picks the template via a `<select>` in the sticky bar. Clipboard write is `clipboard.js`. Setup and dip readiness in both stock prompts come from `tickerSetups` (radar.js), never `d.setups`, so the prompt matches the table.
 
 - `buildStockSnapshot(ticker, d, marketCtx)` — plain-text snapshot: price/52w range, score + badge + conviction, technicals with interpretation labels (RSI/MACD/ADX/etc.), weekly Pullback + Momentum setups, fundamentals, RS vs SPY, smart money, dip score, market context (VIX/F&G/SPY trend), days-to-earnings. Every missing/null field renders `n/a` — never throws, so a thin ticker (few bars, no fundamentals) still produces a usable snapshot.
 - `buildPrompt(body, snapshot, symbol)` — substitutes `{{DATA}}`, `{{TICKER}}`, `{{DATE}}` into a template body. Unknown placeholders are left untouched (no silent data loss if a template typos a token).
@@ -350,6 +350,8 @@ Shown when no API key is set. It used to be static quote/metric literals only, w
 - **Metric object path is `data.metrics?.data?.metric`** — the Finnhub payload wraps it in `{ metric, series }`. Passing `data.metrics?.data` gives a truthy object with zero expected fields (silent all-undefined reads, PR #49 bug).
 - **profile2 marketCapitalization is in millions USD** — qualityScore multiplies by 1e6 for FCF yield.
 - **Relative Strength (v0.11)** needs SPY history: App.svelte fetches SPY daily closes once per refresh (TD or Finnhub path, cached) and passes them to `computeRelativeStrength` per ticker → `data.rs = { rs1m, rs3m }`. RS = stock return − SPY return over ~21/63 trading bars. Candle sources are both oldest-first ascending (TD uses `order=ASC`).
+- **One P/E: `trailingPE(metric)` (valuation.js, v0.34.3)**: `peTTM` first, null when `epsTTM` ≤ 0. Never read `peNormalizedAnnual` directly; it is the last fiscal year and doesn't match the 12-month growth in PEG.
+- **On-screen score labels** are STRONG / GOOD / NEUTRAL / WEAK / VERY WEAK (`getBadgeStyle`); the internal badge ids keep their LONG/SHORT names and must not be printed. No text may tell the user to enter or stay out (`tests/peWording.test.js`).
 - **Valuation metric keys (Finnhub):** `revenueGrowthTTMYoy`, `psTTM`/`psAnnual`. PEG is computed client-side from existing pe + epsGrowth (`valuation.js`), null when growth ≤ 0 or P/E ≤ 0. Since v0.30 **PEG and RS 3m feed `computeScore`** (plus the Quality Score); revenue growth and P/S stay display-only (they overlap PEG/Quality). The setup engines are unchanged.
 - **RSI on a flat/halted series returns 50, not 100.** `computeRSI` / `computeRSISeries`: `avgLoss === 0 && avgGain === 0` → neutral 50. The genuine all-gains case (`avgLoss === 0, avgGain > 0`) still returns 100. Without this a frozen ticker reads "Overbought".
 - **`chartAnchors.js` `MIN_BARS` is 30**, aligned with `computeIndicatorsFromCandles`' floor so AVWAP/POC/Fib/FVG never silently vanish while RSI/MACD still render off the same daily set. Don't raise it to 60.
@@ -363,7 +365,7 @@ Shown when no API key is set. It used to be static quote/metric literals only, w
 ```bash
 npm install
 npm run dev       # http://localhost:5173
-npm test          # 622 unit tests, ~1s
+npm test          # 629 unit tests, ~1s
 npm run build     # production build → dist/
 npx vite preview --base /Stock_Anaysis_Dashboard/   # prod preview (snapshot path is prod-only); without --base the JS 404s — vite.config sets base for `build` only
 ```

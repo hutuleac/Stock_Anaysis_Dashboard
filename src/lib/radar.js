@@ -4,7 +4,7 @@
 // BREAKOUT (Momentum setup): confirmation as a leader's trend starts — leaders gate kept.
 // Both still require real revenue growth + PEG<3. Display-only; reads data already
 // on the ticker object — no API calls, no scoring changes.
-import { computePEG } from './valuation.js';
+import { computePEG, trailingPE } from './valuation.js';
 import { rankGaps } from './readiness.js';
 import { computeDipRadar } from './dip.js';
 
@@ -88,7 +88,7 @@ export function computeRadar(list) {
     if (category === 'BREAKOUT' && (!isFiniteNum(rs3m) || rs3m <= 0)) continue;
 
     const peg = computePEG(
-      metric.peNormalizedAnnual ?? metric.peBasicExclExtraTTM ?? null,
+      trailingPE(metric),
       metric.epsGrowthTTMYoy ?? metric.epsGrowth3Y ?? null,
     );
     if (peg !== null && !(peg < 3)) continue;
