@@ -36,7 +36,7 @@ Want live prices mid-session? Add your own free API keys in ⚙ Settings and pre
 
 ### "What deserves my attention today?"
 
-The **Today** strip lists every setup that is ready (`ACT`) or close (`SOON`), across stocks and ETFs. The **Scans** line summarises three watchlist-wide radars. Click one to open it, and the table filters to just those tickers.
+The **Today** strip starts with good companies trading below their usual price: Quality 60 or more and a P/E at least 15% below its own 5-year median. Chart setups across stocks and ETFs sit on a second line; they describe the chart (`Confirmed`, `Forming`) and are not proven as timing. The **Scans** line summarises three watchlist-wide radars. Click one to open it, and the table filters to just those tickers.
 
 <img src="docs/screenshots/03-scans.png" alt="Setup Radar open, watchlist filtered to its tickers" width="100%"/>
 
@@ -166,7 +166,7 @@ npm test        # 614 unit tests, ~1 s
 - **🤖 Copy for AI**: turns the full reading of a ticker into a ready-to-paste prompt (editable templates in Settings), with a share-sheet button on mobile
 - **CSV export**, bulk ticker import, drag-and-drop ordering
 - **Auto-refresh** every 5 / 15 / 30 min while the market is open
-- **Notifications** for new `ACT` / `SOON` signals (opt-in)
+- **Notifications** when a good company drops below its usual price (opt-in)
 
 ---
 

@@ -6,11 +6,12 @@ import { computeScore, getDaysToEarnings } from './scoring.js';
 import { computePEG, valuationVsHistory } from './valuation.js';
 import { pct52wRange } from './indicators.js';
 import { tickerSetups } from './radar.js';
+import { readinessLabel } from './readiness.js';
 import { buildLongTermSetup } from './longTermSetup.js';
 
 const NA = 'n/a';
 // Shared by every template: how to read the snapshot, and the answer shape (phone-first).
-const CONTEXT = `How to read it: I invest on a months-to-years horizon. DASHBOARD SCORE is 0–100 (≥72 strong long, ≤28 strong short) weighted 55% fundamentals / 35% technicals / 10% sentiment. LONG-TERM is a quality gate (0–100, ≥60 passes) × entry timing (0–100, ≥70 strong). Setup and dip scores are 0–10 with readiness WAIT < WATCH < SOON < ACT. The data is cached and may be a day old — check the live price first and say if it moved materially.`;
+const CONTEXT = `How to read it: I invest on a months-to-years horizon. DASHBOARD SCORE is 0–100 (≥72 strong long, ≤28 strong short) weighted 55% fundamentals / 35% technicals / 10% sentiment. LONG-TERM is a quality gate (0–100, ≥60 passes) × entry timing (0–100, ≥70 strong). Setup and dip scores are 0–10 with stages None < Early < Forming < Confirmed. They describe the chart pattern; my own backtest found no proven timing value in them, so do not treat them as a reason to buy or sell now. The data is cached and may be a day old — check the live price first and say if it moved materially.`;
 const FORMAT = `Answer format (I read this on my phone): start with a one-line verdict in bold, then short bullets, under 300 words. Mark what came from my snapshot vs. what you found online, give sources with dates, and say "unknown" rather than guess.`;
 
 function num(v) { return typeof v === 'number' && Number.isFinite(v) ? v : null; }
@@ -37,7 +38,7 @@ function fgZone(fg) {
 function setupLine(name, su) {
   if (!su) return `${name} ${NA}`;
   const eta = su.etaWeeks != null ? `, ~${su.etaWeeks}w` : '';
-  return `${name} ${fmt(su.score)}/10 (${su.readiness ?? NA}${eta})`;
+  return `${name} ${fmt(su.score)}/10 (${su.readiness ? readinessLabel(su.readiness) : NA}${eta})`;
 }
 
 export function buildStockSnapshot(ticker, d, marketCtx, scoreHistory = []) {
@@ -83,7 +84,7 @@ export function buildStockSnapshot(ticker, d, marketCtx, scoreHistory = []) {
     `REL. STRENGTH vs SPY: 1M ${fmtSigned(d?.rs?.rs1m)} · 3M ${fmtSigned(d?.rs?.rs3m)}`,
     `SMART MONEY: insider MSPR ${fmtSigned(sm?.mspr3m, '')} · analysts ${fmt(buyPct, '% buy')}${sm?.rec?.deteriorating === true ? ' (deteriorating)' : ''}`,
     `LONG-TERM: ${lt?.status ?? NA} · quality ${fmt(qs?.total)}/100 (${qs?.label ?? NA}) · timing ${fmt(t?.total)}/100 (${t?.label ?? NA})${lt?.reasons?.[0] ? ` — ${lt.reasons[0]}` : ''}`,
-    `DIP SCORE: ${dipHit ? `${dipHit.score}/10 (${dipHit.readiness})` : 'none (no qualifying dip)'}`,
+    `DIP SCORE: ${dipHit ? `${dipHit.score}/10 (${readinessLabel(dipHit.readiness)})` : 'none (no qualifying dip)'}`,
     `MARKET CONTEXT: vol proxy ${fmt(marketCtx?.vixPrice)} · Fear&Greed ${fg !== null ? `${fg} (${fgZone(fg)})` : NA} · ${marketCtx?.spyDowntrend === true ? 'SPY downtrend' : marketCtx?.spyDowntrend === false ? 'SPY uptrend' : `SPY trend ${NA}`}`,
     `EARNINGS: ${days !== null ? `in ${days} days` : NA}`,
     ...historyLines(d, m, s.score, scoreHistory),
@@ -114,7 +115,7 @@ export function buildWatchlistLine(ticker, d, marketCtx) {
   const peg = pe !== null && num(m.epsGrowthTTMYoy) !== null ? computePEG(pe, m.epsGrowthTTMYoy) : null;
   const lt = d ? buildLongTermSetup(d.timingScore ?? null, d.qualityScore ?? null, { fearGreed: num(marketCtx?.fearGreedValue), creditStress: marketCtx?.macro?.creditStress ?? null }) : null;
   const setups = d ? tickerSetups(ticker.symbol, d) : null;
-  const su = (key) => d?.setups?.[key] ? `${fmt(setups[key].score)}/10 ${setups[key].readiness}` : NA;
+  const su = (key) => d?.setups?.[key] ? `${fmt(setups[key].score)}/10 ${readinessLabel(setups[key].readiness)}` : NA;
   return `${ticker.symbol}${ticker.sector ? ` (${ticker.sector})` : ''}: ${num(q.c) !== null ? `$${q.c}` : NA} · score ${fmt(s.score)} ${s.badge ?? ''} · LT ${lt?.status ?? NA} Q${fmt(d?.qualityScore?.total)} T${fmt(d?.timingScore?.total)} · PEG ${peg !== null ? Math.round(peg * 10) / 10 : NA} · rev ${fmtSigned(m.revenueGrowthTTMYoy)} · RS3m ${fmtSigned(d?.rs?.rs3m)} · pullback ${su('pullback')} · momentum ${su('momentum')}`;
 }
 
@@ -124,7 +125,7 @@ export const WATCHLIST_TEMPLATE = `You are my portfolio strategist. Below is my 
 
 My current holdings (optional — fill in or delete): 
 
-How to read it: score 0–100 (≥72 strong long); LT = long-term status, Q = quality (≥60 passes), T = entry timing (≥70 strong); setups 0–10 with WAIT < WATCH < SOON < ACT. Data may be a day old.
+How to read it: score 0–100 (≥72 strong long); LT = long-term status, Q = quality (≥60 passes), T = entry timing (≥70 strong); setups 0–10 with stages None < Early < Forming < Confirmed. They describe the chart pattern; my own backtest found no proven timing value in them, so do not treat them as a reason to buy or sell now. Data may be a day old.
 
 I add money monthly and hold for months to years. Using the data plus current web research:
 1. Top 3 to add money to now, ranked, one line each on why now.
@@ -151,8 +152,8 @@ export function buildEtfPrompt(etf, sig) {
     `ISIN ${etf.isin || NA} · TER ${etf.ter ? `${etf.ter}%` : NA} · category ${etf.category || NA} · signals computed on US proxy ${etf.proxy} (same index, USD)`,
     `PROXY: price ${fmt(sig?.price)} · trend ${ind.trendState ?? NA} · weekly RSI ${fmt(ind.wRsi)} · 52w range position ${fmt(ind.rangePos52w, '%')} · 13w change ${fmtSigned(ind.roc13w)}`,
     `REL. STRENGTH vs SPY: 1M ${fmtSigned(sig?.rs?.rs1m)} · 3M ${fmtSigned(sig?.rs?.rs3m)} (group median 3M ${fmtSigned(sig?.groupMedianRs3m)})`,
-    `ENTRY SCORE: ${fmt(sig?.entry?.score)}/10 ${sig?.entry?.readiness ?? ''} — ${comps(sig?.entry)}`,
-    `EXIT SCORE: ${fmt(sig?.exit?.score)}/10 ${sig?.exit?.readiness ?? ''} — ${comps(sig?.exit)}`,
+    `ENTRY SCORE: ${fmt(sig?.entry?.score)}/10 ${sig ? readinessLabel(sig.entry?.readiness) : ''} — ${comps(sig?.entry)}`,
+    `EXIT SCORE: ${fmt(sig?.exit?.score)}/10 ${sig ? readinessLabel(sig.exit?.readiness) : ''} — ${comps(sig?.exit)}`,
   ].join('\n');
   return buildPrompt(ETF_TEMPLATE, data, etf.ucits);
 }
@@ -161,7 +162,7 @@ export const ETF_TEMPLATE = `You are an ETF analyst for a European investor. Her
 
 {{DATA}}
 
-How to read it: entry and exit scores are 0–10 (WAIT < WATCH < SOON < ACT); a high exit score is sell pressure. I hold for months to a year.
+How to read it: entry and exit scores are 0–10 with stages None < Early < Forming < Confirmed. They describe the chart pattern; my own backtest found no proven timing value in them, so do not treat them as a reason to buy or sell now. A high exit score means overheated. I hold for months to a year.
 1. Is this a good time to add, hold or trim? Use the scores plus the live price.
 2. The fund itself: TER vs. alternatives, fund size, tracking difference, replication method. Is there a cheaper or better UCITS fund on the same index?
 3. What drives this index over the next 6–12 months, and the main risk.

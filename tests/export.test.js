@@ -104,8 +104,8 @@ describe('buildStockSnapshot', () => {
 
   it('includes both setup scores with readiness', () => {
     const snap = buildStockSnapshot(TICKER, makeData(), CTX);
-    expect(snap).toContain('Pullback 2/10 (WAIT)');
-    expect(snap).toContain('Momentum 7/10 (ACT, ~2w)'); // etaWeeks 2 renders as ", ~2w"
+    expect(snap).toContain('Pullback 2/10 (None)');
+    expect(snap).toContain('Momentum 7/10 (Confirmed, ~2w)'); // etaWeeks 2 renders as ", ~2w"
   });
 });
 
@@ -146,7 +146,7 @@ describe('v0.32 prompts', () => {
   });
   it('current defaults differ from legacy bodies, so the store upgrade is a real change', async () => {
     const { LEGACY_PROMPT_BODIES } = await import('../src/lib/legacyPrompts.js');
-    expect(LEGACY_PROMPT_BODIES).toHaveLength(4);
+    expect(LEGACY_PROMPT_BODIES).toHaveLength(8) // 4 from before v0.32 + 4 from v0.32;
     for (const t of DEFAULT_TEMPLATES) expect(LEGACY_PROMPT_BODIES).not.toContain(t.body);
   });
 });
@@ -183,8 +183,8 @@ describe('prompts agree with the dashboard', () => {
   it('setup readiness is the one the table shows', () => {
     const data = makeData(nudged);
     expect(tickerSetups('AMZN', data).pullback.readiness).toBe('ACT');
-    expect(buildStockSnapshot(TICKER, data, CTX)).toContain('Pullback 6.1/10 (ACT)');
-    expect(buildWatchlistPrompt([{ ticker: TICKER, data }], CTX)).toContain('pullback 6.1/10 ACT');
+    expect(buildStockSnapshot(TICKER, data, CTX)).toContain('Pullback 6.1/10 (Confirmed)');
+    expect(buildWatchlistPrompt([{ ticker: TICKER, data }], CTX)).toContain('pullback 6.1/10 Confirmed');
   });
   it('the ranking prompt gives long-term status the market context', () => {
     const data = makeData({ timingScore: { total: 60, label: 'WATCH' }, qualityScore: { total: 80, label: 'HIGH' } });

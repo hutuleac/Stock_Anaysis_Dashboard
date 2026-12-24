@@ -1,54 +1,34 @@
-// Readiness colouring for every ACT / SOON / WATCH / WAIT badge on the dashboard
-// (Setup Radar, Dip Hunter, ETF entry+exit, the FundamentalsBar setup cards).
+// Stage of every chart setup on the dashboard (Setup Radar, Dip Hunter, ETF
+// entry + exit, the FundamentalsBar setup cards): one label and one colour each.
 //
-// This used to be four near-copies, one per component, and they had drifted:
-// SOON rendered purple in a badge class and amber in the hex variant of the same
-// file, and WATCH was grey in Setup Radar / Dip Hunter but near-white in
-// FundamentalsBar. One state must not have three colours.
+// The engines keep their ACT / SOON / WATCH / WAIT tiers; on screen they read as a
+// description of the chart, in neutral colours. `npm run backtest` found no proven
+// timing value in them, so they must not look like a buy (green) or sell (red) call.
 import { toneColor, toneStyle } from './tone.js';
 
-const READINESS_TONE = {
-  ACT: 'good',
-  SOON: 'partial',
-  WATCH: 'waiting',
-  WAIT: 'none',
+const READINESS = {
+  ACT:   { label: 'Confirmed', tone: 'neutral' },
+  SOON:  { label: 'Forming',   tone: 'waiting' },
+  WATCH: { label: 'Early',     tone: 'waiting' },
+  WAIT:  { label: 'None',      tone: 'none' },
 };
 
-export const readinessTone = (readiness) => READINESS_TONE[readiness] ?? 'none';
+export const readinessLabel = (readiness) => READINESS[readiness]?.label ?? '—';
+export const readinessTone = (readiness) => READINESS[readiness]?.tone ?? 'none';
 export const readinessColor = (readiness) => toneColor(readinessTone(readiness));
 export const readinessStyle = (readiness) => toneStyle(readinessTone(readiness));
 
-// Direction matters more than strength. A SELL ACT is as urgent as a BUY ACT but
-// means the opposite, so it must not borrow the same green — green reads "good to
-// buy" at a glance, which is exactly backwards for an exit signal.
-const SELL_TONE = {
-  ACT: 'danger',
-  SOON: 'caution',
-  WATCH: 'waiting',
-  WAIT: 'none',
-};
-
-export const signalTone = (readiness, isBuy) =>
-  isBuy ? readinessTone(readiness) : (SELL_TONE[readiness] ?? 'none');
-export const signalColor = (readiness, isBuy) => toneColor(signalTone(readiness, isBuy));
-export const signalStyle = (readiness, isBuy) => toneStyle(signalTone(readiness, isBuy));
-
-// A 0–10 score on the shared ACT ≥7 / SOON ≥5 tiers. `direction` flips the ramp
-// for scores where a high number is a reason to leave, not to enter (the ETF exit
-// score): 8.0 of sell pressure is red, never green.
-export function scoreTone(score, direction = 'entry') {
+// A 0–10 setup score on the shared ≥7 / ≥5 tiers, in the same neutral ramp.
+export function scoreTone(score) {
   if (score == null || !Number.isFinite(score)) return 'none';
-  const sell = direction === 'exit';
-  if (score >= 7) return sell ? 'danger' : 'good';
-  if (score >= 5) return sell ? 'caution' : 'partial';
-  return 'waiting';
+  return score >= 7 ? 'neutral' : 'waiting';
 }
 
-export const scoreColor = (score, direction) => toneColor(scoreTone(score, direction));
+export const scoreColor = (score) => toneColor(scoreTone(score));
 
 // ─── Distance to next tier ──────────────────────────────────────────────────
-// Same ACT ≥7 / SOON ≥5 / WATCH ≥3 bands `scoreTone` uses. A 6.2 SOON should
-// say "+0.8 to ACT", not leave the user to guess the gap.
+// The engines' ≥7 / ≥5 / ≥3 bands. A 6.2 should say "+0.8 to Confirmed", not
+// leave the user to guess the gap.
 const SCORE_BANDS = [[7, 'ACT'], [5, 'SOON'], [3, 'WATCH']];
 const round1 = (v) => Math.round(v * 10) / 10;
 
@@ -59,7 +39,7 @@ export function scoreTierHint(score, { blocked = null } = {}) {
   if (score == null || !Number.isFinite(score)) return null;
   if (score >= 7) return blocked;
   const [need, name] = SCORE_BANDS.filter(([n]) => n > score).pop();
-  return `+${round1(need - score)} to ${name}`;
+  return `+${round1(need - score)} to ${readinessLabel(name)}`;
 }
 
 // ─── "Waiting on" ────────────────────────────────────────────────────────────
@@ -88,10 +68,10 @@ export function reconcileVerdict(badge, rows) {
   if (!rows) return null;
   const { pullback, momentum, longTerm } = rows;
   if (BEARISH.has(badge) && pullback?.inRadar && (pullback.readiness === 'SOON' || pullback.readiness === 'ACT')) {
-    return { tone: 'partial', text: 'Weak now, accumulation setup forming — small, staged size' };
+    return { tone: 'waiting', text: 'Weak now, with a pullback setup on the weekly chart' };
   }
   if (BULLISH.has(badge) && momentum?.inRadar && momentum.readiness === 'ACT') {
-    return { tone: 'good', text: 'Trend confirmed — breakout entry' };
+    return { tone: 'neutral', text: 'Strong score, with a confirmed breakout on the weekly chart' };
   }
   if (longTerm?.status === 'ACCUMULATE') {
     return { tone: 'good', text: 'Quality on sale — long-term entry window' };

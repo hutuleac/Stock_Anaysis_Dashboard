@@ -229,7 +229,7 @@
       <div class="flex items-center justify-between gap-4">
         <div>
           <p class="text-sm text-text-primary">Browser notifications</p>
-          <p class="text-xs text-text-muted">New ACT/SOON signals after a refresh — fires only while a dashboard tab is open.</p>
+          <p class="text-xs text-text-muted">When a good company drops below its usual price — fires only while a dashboard tab is open.</p>
         </div>
         <button
           class="text-xs px-3 py-1.5 rounded-lg shrink-0 {notifyEnabled ? 'bg-bull-strong/20 text-bull-strong' : 'bg-surface-600 text-text-secondary'}"

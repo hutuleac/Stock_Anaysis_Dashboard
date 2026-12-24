@@ -299,26 +299,26 @@ export const TIPS = {
     title: 'Pullback Setup',
     subtitle: 'Accumulation / Reversal Timing (weekly)',
     category: 'Entry Timing',
-    description: 'A leading score (0–10) for buying weakness before the turn: bullish RSI divergence at the lows, downtrend exhaustion, volume dry-up, and price in the lower half of its range. Built on weekly candles for months-to-year holds.',
+    description: 'A leading score (0–10) for weakness that may be about to turn: bullish RSI divergence at the lows, downtrend exhaustion, volume dry-up, and price in the lower half of its range. Built on weekly candles for months-to-year holds.',
     levels: [
-      { range: '7–10',  label: 'Strong Setup',  color: C.green, desc: 'Multiple accumulation signals aligned — reversal forming. Watch for entry.' },
-      { range: '4.5–7', label: 'Forming',       color: C.amber, desc: 'Setup developing — some signals present, not yet confirmed.' },
+      { range: '7–10',  label: 'Strong Setup',  color: C.muted, desc: 'Multiple accumulation signals aligned — reversal forming.' },
+      { range: '4.5–7', label: 'Forming',       color: C.muted, desc: 'Setup developing — some signals present, not yet confirmed.' },
       { range: '0–4.5', label: 'Early / None',  color: C.dim,   desc: 'Little or no accumulation signal yet.' },
     ],
-    why: 'Buying a quality name at a local top is the classic timing error. This catches bottoming structure before the lagging score reacts.',
+    why: 'Describes the chart. In a 10-year replay it did not time entries better than an ordinary week, so use it as context, not as a reason to buy.',
   },
 
   setupMomentum: {
     title: 'Momentum Setup',
     subtitle: 'Breakout / Base Confirmation (weekly)',
     category: 'Entry Timing',
-    description: 'A leading score (0–10) for buying strength as a trend starts: weekly Bollinger squeeze resolving, structure breaking out, volume expansion, and price reclaiming the weekly EMA. Built for months-to-year holds.',
+    description: 'A leading score (0–10) for strength as a trend starts: weekly Bollinger squeeze resolving, structure breaking out, volume expansion, and price reclaiming the weekly EMA. Built for months-to-year holds.',
     levels: [
-      { range: '7–10',  label: 'Strong Setup',  color: C.green, desc: 'Squeeze + breakout + volume aligned — trend ignition likely.' },
-      { range: '4.5–7', label: 'Forming',       color: C.amber, desc: 'Base tightening — breakout not yet confirmed.' },
+      { range: '7–10',  label: 'Strong Setup',  color: C.muted, desc: 'Squeeze + breakout + volume aligned.' },
+      { range: '4.5–7', label: 'Forming',       color: C.muted, desc: 'Base tightening — breakout not yet confirmed.' },
       { range: '0–4.5', label: 'Early / None',  color: C.dim,   desc: 'No breakout setup forming.' },
     ],
-    why: 'The best multi-month trends start from a tight base with expanding volume. This flags that ignition window before price has run.',
+    why: 'Describes the chart. In a 10-year replay it did not time entries better than an ordinary week, so use it as context, not as a reason to buy.',
   },
 
   relativeStrength: {
@@ -534,10 +534,10 @@ export const TIPS = {
     category: 'Morning Brief',
     description: 'Watchlist names with an early weekly entry forming that also pass a quality gate. A name appears only when BOTH are true; the rest are hidden.',
     levels: [
-      { range: 'Early entry', label: 'Setup',   color: C.green, desc: 'Pullback or Momentum setup at WATCH / SOON / ACT readiness — the turn is forming before it is obvious.' },
+      { range: 'Early entry', label: 'Setup',   color: C.green, desc: 'Pullback or Momentum setup at the Early, Forming or Confirmed stage.' },
       { range: 'Great stock', label: 'Quality', color: C.green, desc: 'Revenue growing YoY, outperforming SPY over 3M, and PEG < 3 (or not computable).' },
     ],
-    why: 'Pairs timing with quality: catch the early entry, but only in companies that are growing and already leading the market. Ranked ACT → SOON → WATCH, strongest setup first.',
+    why: 'Shows which growing companies have a chart pattern worth a look. The pattern is context, not proven timing. Ranked Confirmed → Forming → Early, strongest first.',
   },
 
   dipRadar: {
@@ -554,9 +554,9 @@ export const TIPS = {
     category: 'Signals',
     description: 'Market Fear (max 1.5): F&G in fear zone + SPY below EMA50. Oversold (max 1.5): RSI tiers, RSI z-score ≤ −1.5, price at lower Bollinger band. Drawdown (max 1): 60d/20d decline. 52w Low (max 1): proximity to the 52-week low. Turn (max 1): MACD histogram just crossed bullish. Rel. Strength (max 1): mild underperformance vs SPY (−5% to −15%) reads as overreaction; beyond −15% scores zero, it’s a flag not a discount. Value (max 1): PEG within the quality gate — cheaper growth scores higher. Smart Money (max 1): insiders net-buying + ≥60% analyst buy ratings. OBV (max 1): rising OBV while price declines signals accumulation. ADX and swing-low support are shown separately as risk context — they cap readiness or flag caution, they never add or subtract points.',
     levels: [
-      { range: '≥ 7',   label: 'ACT',   color: C.green, desc: 'Deep, fear-driven dip in a quality name — the setup this card exists for. ACT requires the fear component (never fires in a greedy market).' },
-      { range: '5–7',   label: 'SOON',  color: C.amber, desc: 'Dip forming — stage in or wait for a fear spike / deeper oversold reading.' },
-      { range: '3–5',   label: 'WATCH', color: C.dim,   desc: 'Early weakness in a quality name — on the radar, not actionable yet.' },
+      { range: '≥ 7',   label: 'Confirmed',   color: C.muted, desc: 'Deep, fear-driven dip in a quality name. Requires the market-fear component, so it never shows in a greedy market.' },
+      { range: '5–7',   label: 'Forming',  color: C.muted, desc: 'Dip forming, without market fear or a deep oversold reading yet.' },
+      { range: '3–5',   label: 'Early', color: C.dim,   desc: 'Early weakness in a quality name — on the radar.' },
     ],
     why: 'A score, not a verdict: check the chart, support levels, and earnings date before entering. Position size per the Entry Panel.',
   },
@@ -574,12 +574,12 @@ export const TIPS = {
     subtitle: '0–10 · buy weakness in a quality index',
     category: 'Signals',
     levels: [
-      { range: '≥ 7', label: 'ACT',   color: C.green, desc: 'Deep weekly weakness with a rotation discount — the setup this score exists for.' },
-      { range: '≥ 5', label: 'SOON',  color: C.amber, desc: 'Building — stage in or wait for a deeper oversold reading.' },
-      { range: '≥ 3', label: 'WATCH', color: C.muted, desc: 'Early weakness — on the radar, not actionable yet.' },
-      { range: '< 3', label: 'WAIT',  color: C.dim,   desc: 'No meaningful weakness right now.' },
+      { range: '≥ 7', label: 'Confirmed',   color: C.muted, desc: 'Deep weekly weakness with a rotation discount.' },
+      { range: '≥ 5', label: 'Forming',  color: C.muted, desc: 'Building, not deeply oversold yet.' },
+      { range: '≥ 3', label: 'Early', color: C.muted, desc: 'Early weakness — on the radar.' },
+      { range: '< 3', label: 'None',  color: C.dim,   desc: 'No meaningful weakness right now.' },
     ],
-    why: 'Oversold (max 3): weekly RSI tiers + lower Bollinger touch. Rotation (max 3): lag vs SPY and vs the peer group — zeroed below −25% (falling knife, not a discount). Turn (max 2): weekly MACD bull cross or bullish divergence. Drawdown (max 2): distance off the ~52w daily high.',
+    why: 'Not proven as timing in a 10-year replay; read it as context. Oversold (max 3): weekly RSI tiers + lower Bollinger touch. Rotation (max 3): lag vs SPY and vs the peer group — zeroed below −25% (falling knife, not a discount). Turn (max 2): weekly MACD bull cross or bullish divergence. Drawdown (max 2): distance off the ~52w daily high.',
   },
 
   etfExit: {
@@ -587,19 +587,19 @@ export const TIPS = {
     subtitle: '0–10 · sell strength into exhaustion',
     category: 'Signals',
     levels: [
-      { range: '≥ 7', label: 'ACT',   color: C.red,   desc: 'Overbought and extended with rotation loss or climax volume — take profit / trim.' },
-      { range: '≥ 5', label: 'SOON',  color: C.amber, desc: 'Getting stretched — tighten stops, watch for confirmation.' },
-      { range: '≥ 3', label: 'WATCH', color: C.muted, desc: 'Some heat building, not urgent yet.' },
-      { range: '< 3', label: 'WAIT',  color: C.dim,   desc: 'No exhaustion signal right now.' },
+      { range: '≥ 7', label: 'Confirmed',   color: C.muted,   desc: 'Overbought and extended with rotation loss or climax volume.' },
+      { range: '≥ 5', label: 'Forming',  color: C.muted, desc: 'Getting stretched.' },
+      { range: '≥ 3', label: 'Early', color: C.muted, desc: 'Some heat building, not urgent yet.' },
+      { range: '< 3', label: 'None',  color: C.dim,   desc: 'No exhaustion signal right now.' },
     ],
-    why: 'Overbought (max 3): weekly RSI tiers. Extension (max 3): % above weekly EMA30. Rotation Loss (max 2): 1M underperformance while 3M still leads — capital rotating out. Climax Vol (max 2): a volume spike only counts once RSI is already hot (≥60).',
+    why: 'Not proven as timing in a 10-year replay; read it as context. Overbought (max 3): weekly RSI tiers. Extension (max 3): % above weekly EMA30. Rotation Loss (max 2): 1M underperformance while 3M still leads — capital rotating out. Climax Vol (max 2): a volume spike only counts once RSI is already hot (≥60).',
   },
 
   etfSignal: {
     title: 'Signal',
     subtitle: 'Which side of the trade is louder right now',
     category: 'Signals',
-    description: 'Shows whichever of Entry/Exit currently scores higher for this ETF, with its readiness tier. BUY = weakness worth watching for an entry. SELL = strength getting stretched, worth watching for an exit.',
+    description: 'Shows whichever of Entry/Exit currently scores higher for this ETF, with its stage. Entry = the index is weak. Exit = it is stretched. Neither is proven as timing.',
     why: 'Entry and Exit are independent scores — an ETF can be mid-range on both. This chip is a quick glance at which side has more to say; always check the full breakdown before acting.',
   },
 
@@ -652,16 +652,24 @@ export const TIPS = {
   },
 
   radarReadiness: {
-    title: 'Entry Readiness',
-    subtitle: 'How close the setup is to triggering',
-    category: 'Entry Timing',
-    description: 'How close a weekly setup is to an actionable entry. Derived from the setup score plus urgency components (squeeze, breakout imminent, divergence recency).',
+    title: 'Setup Stage',
+    subtitle: 'How complete the chart pattern is',
+    category: 'Chart context',
+    description: 'How much of the pattern is in place, from the setup score plus urgency components (squeeze, breakout, divergence recency).',
     levels: [
-      { range: 'WATCH', label: 'Watch', color: C.muted,  desc: 'Setup forming but no trigger yet — put on radar, check weekly.' },
-      { range: 'SOON',  label: 'Soon',  color: C.amber, desc: 'Entry conditions aligning — prepare a plan and watch for a trigger this week.' },
-      { range: 'ACT',   label: 'Act',   color: C.green, desc: 'Setup fully triggered — conditions are in place for entry now.' },
+      { range: 'Early',     label: '', color: C.muted, desc: 'First signs of the pattern.' },
+      { range: 'Forming',   label: '', color: C.muted, desc: 'Most of the pattern is in place.' },
+      { range: 'Confirmed', label: '', color: C.muted, desc: 'The pattern is complete.' },
     ],
-    why: 'Readiness separates "interesting" from "tradeable". ACT means the weekly pattern is complete and the risk/reward is defined. ~Xw shows how many weeks until the setup is estimated to fully mature.',
+    why: 'It describes the chart, not when to buy: over 10 years of prices, these stages did not beat an ordinary week of the same stock. ~Xw is the estimated number of weeks until the pattern completes.',
+  },
+
+  cheapQuality: {
+    title: 'Good companies, below their usual price',
+    subtitle: 'A list to study, not to buy automatically',
+    category: 'Long term',
+    description: 'Quality Score of at least 60 and a P/E at least 15% below its own 5-year median. Left out when P/S says the opposite (15% or more above its median).',
+    why: 'Fits a months-to-years horizon better than chart setups, but it is not tested yet either. A low P/E can also mean the market expects lower profits.'
   },
 
   radarRsRank: {

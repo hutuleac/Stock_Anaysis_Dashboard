@@ -1,5 +1,5 @@
 <script>
-  import { readinessColor, readinessStyle } from '../readiness.js';
+  import { readinessColor, readinessLabel, readinessStyle } from '../readiness.js';
   import { toneColor } from '../tone.js';
   import { getTickers, getTickerData, selectTicker } from '../stores/watchlist.svelte.js';
   import { computeRadar } from '../radar.js';
@@ -22,7 +22,7 @@
   const rsCssColor = (v, category) => (v == null ? '#6b7280' : v > 5 ? '#22c55e' : v > 0 ? '#86efac'
     : category === 'ACCUMULATION' ? toneColor('waiting') : '#ef4444');
   const fmtPeg = (v) => (v === null ? '—' : `${v.toFixed(2)}x`);
-  const scoreColor = (s) => toneColor(s >= 7 ? 'good' : s >= 4.5 ? 'partial' : 'waiting');
+  const scoreColor = (s) => toneColor(s >= 7 ? 'neutral' : 'waiting');
   const waitingOnText = (h) => h.waitingOn?.length
     ? `Waiting on: ${h.waitingOn.map(c => `${c.label} +${c.gap}`).join(', ')}` : null;
 </script>
@@ -37,7 +37,7 @@
         <span class="text-xs font-semibold text-text-muted uppercase tracking-wider cursor-default" use:tipAction={TIPS.setupRadar}>★ Setup Radar</span>
         <span class="text-[12px] text-text-muted hidden sm:inline">early entries in great stocks</span>
         {#if hits.length}
-          <span class="text-[12px] bg-bull-strong/20 text-bull-strong px-1.5 py-0.5 rounded font-semibold">{hits.length}</span>
+          <span class="text-[12px] bg-surface-600 text-text-primary px-1.5 py-0.5 rounded font-semibold">{hits.length}</span>
         {/if}
       </div>
       <span class="text-text-muted text-xs">{collapsed ? '▸' : '▾'}</span>
@@ -63,12 +63,12 @@
 
                 <!-- Readiness -->
                 <span
-                  class="text-[12px] px-1.5 py-0.5 rounded sm:w-14 shrink-0 text-center cursor-default" style={readinessStyle(h.readiness)}
+                  class="text-[12px] px-1.5 py-0.5 rounded sm:w-20 shrink-0 text-center cursor-default" style={readinessStyle(h.readiness)}
                   use:tipAction={() => ({
                     ...TIPS.radarReadiness,
-                    current: { value: h.readiness, label: h.etaWeeks != null ? `~${h.etaWeeks}w to full setup` : '', color: readinessColor(h.readiness) },
+                    current: { value: readinessLabel(h.readiness), label: h.etaWeeks != null ? `~${h.etaWeeks}w to full setup` : '', color: readinessColor(h.readiness) },
                   })}
-                >{h.readiness}</span>
+                >{readinessLabel(h.readiness)}</span>
 
                 <!-- Eta weeks -->
                 <span

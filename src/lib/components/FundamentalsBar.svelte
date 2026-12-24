@@ -1,5 +1,5 @@
 <script>
-  import { readinessColor } from '../readiness.js';
+  import { readinessColor, readinessLabel } from '../readiness.js';
   import { getTickerData } from '../stores/watchlist.svelte.js';
   import { computeScore, computeScoreZScore } from '../scoring.js';
   import { computePEG } from '../valuation.js';
@@ -377,11 +377,11 @@
       <!-- Weekly Pullback setup (leading) -->
       {#if setups}
         {@const su = setups.pullback}
-        <div class="flex flex-col sm:min-w-[95px] cursor-default" use:tipAction={() => ({ ...TIPS.setupPullback, current: { value: su.score.toFixed(1) + '/10', label: su.readiness, color: readinessColor(su.readiness) } })}>
+        <div class="flex flex-col sm:min-w-[95px] cursor-default" use:tipAction={() => ({ ...TIPS.setupPullback, current: { value: su.score.toFixed(1) + '/10', label: readinessLabel(su.readiness), color: readinessColor(su.readiness) } })}>
           <span class="text-[12px] sm:text-[13px] text-text-muted uppercase tracking-wider">Pullback</span>
           <div class="flex items-baseline gap-1 mt-0.5">
             <span class="text-[13px] sm:text-sm font-mono font-semibold" style="color:{readinessColor(su.readiness)}">{su.score.toFixed(1)}</span>
-            <span class="text-[12px]" style="color:{readinessColor(su.readiness)}">{su.readiness}</span>
+            <span class="text-[12px]" style="color:{readinessColor(su.readiness)}">{readinessLabel(su.readiness)}</span>
           </div>
           <span class="text-[12px] text-text-muted">{su.label}{su.etaWeeks ? ` · ~${su.etaWeeks}w` : ''}</span>
         </div>
@@ -392,11 +392,11 @@
       <!-- Weekly Momentum setup (leading) -->
       {#if setups}
         {@const sm = setups.momentum}
-        <div class="flex flex-col sm:min-w-[95px] cursor-default" use:tipAction={() => ({ ...TIPS.setupMomentum, current: { value: sm.score.toFixed(1) + '/10', label: sm.readiness, color: readinessColor(sm.readiness) } })}>
+        <div class="flex flex-col sm:min-w-[95px] cursor-default" use:tipAction={() => ({ ...TIPS.setupMomentum, current: { value: sm.score.toFixed(1) + '/10', label: readinessLabel(sm.readiness), color: readinessColor(sm.readiness) } })}>
           <span class="text-[12px] sm:text-[13px] text-text-muted uppercase tracking-wider">Momentum</span>
           <div class="flex items-baseline gap-1 mt-0.5">
             <span class="text-[13px] sm:text-sm font-mono font-semibold" style="color:{readinessColor(sm.readiness)}">{sm.score.toFixed(1)}</span>
-            <span class="text-[12px]" style="color:{readinessColor(sm.readiness)}">{sm.readiness}</span>
+            <span class="text-[12px]" style="color:{readinessColor(sm.readiness)}">{readinessLabel(sm.readiness)}</span>
           </div>
           <span class="text-[12px] text-text-muted">{sm.label}{sm.etaWeeks ? ` · ~${sm.etaWeeks}w` : ''}</span>
         </div>

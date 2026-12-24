@@ -6,7 +6,7 @@
   import { computeRadar } from '../radar.js';
   import { computeDipRadar } from '../dip.js';
   import { buildLongTermSetup } from '../longTermSetup.js';
-  import { readinessColor } from '../readiness.js';
+  import { readinessColor, readinessLabel } from '../readiness.js';
 
   let { marketData = null, active = null, onSelect = () => {} } = $props();
 
@@ -23,7 +23,7 @@
     return { total: rows.length, ready: rows.filter(r => r.status === 'ACCUMULATE') };
   });
 
-  // "1 SOON · 2 WATCH" — non-zero tiers, strongest first.
+  // "1 Forming · 2 Early" — non-zero tiers, strongest first.
   const tiers = (hits) => ['ACT', 'SOON', 'WATCH']
     .map(r => [r, hits.filter(h => h.readiness === r).length]).filter(([, n]) => n);
 
@@ -47,7 +47,7 @@
         {#if it.text}
           <span class="font-mono {it.symbols.length ? 'text-bull-strong' : 'text-text-muted'}">{it.text}</span>
         {:else if it.tiers.length}
-          {#each it.tiers as [r, n]}<span class="font-mono ml-1" style="color:{readinessColor(r)}">{n} {r}</span>{/each}
+          {#each it.tiers as [r, n]}<span class="font-mono ml-1" style="color:{readinessColor(r)}">{n} {readinessLabel(r)}</span>{/each}
         {:else}
           <span class="font-mono text-text-muted">0</span>
         {/if}

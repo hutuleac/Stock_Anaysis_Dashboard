@@ -72,7 +72,7 @@ Available gstack skills:
 
 ---
 
-# Project State — Stock Analysis Dashboard v0.32
+# Project State — Stock Analysis Dashboard v0.33
 
 ## What this is
 
@@ -106,7 +106,7 @@ src/lib/
   export.js           — AI export: buildStockSnapshot() + buildPrompt() + DEFAULT_TEMPLATES presets
   candles.js          — tdValuesToCandles(vals): TD → synthetic-candle mapping, shared by all 4 App.svelte call sites
   chartAnchors.js     — AVWAP / POC / Fib / FVG chart anchors (MIN_BARS 30)
-  highlights.js       — cross-view ACT/SOON digest + notification diff
+  highlights.js       — Today strip: cheapQuality (quality on sale) + setup digest + notification diff
   timingScore.js      — Long-Term Timing Score (0–100): drawdown/oversold/reversal/consolidation/volume/market ctx
   technicalPatterns.js — pattern primitives for timingScore (consolidation, capitulation, EMA reclaim, BB width %ile…)
   qualityScore.js     — Quality Score (0–100) from Finnhub metrics + financials-reported + earnings history
@@ -118,7 +118,7 @@ src/lib/
   longTermIndicators.js — timing/quality chips, band hints, waiting-on ranking (pure formatting)
   tone.js             — the one colour palette (good/partial/caution/danger/waiting/none)
   marketHours.js      — getMarketStatus (header OPEN/CLOSED + auto-refresh gate): NYSE session with full-day holidays from the exchange rules (Good Friday via Easter, Sat→Fri / Sun→Mon observance, no Dec 31 make-up). Early closes (13:00 on Jul 3, Black Friday, Dec 24 when they are sessions) via `closeMinutes`
-  readiness.js        — ACT/SOON/WATCH/WAIT + direction-aware BUY/SELL tones on top of tone.js; reconcileVerdict (expanded-row verdict sentence)
+  readiness.js        — ACT/SOON/WATCH/WAIT tiers → on-screen labels (Confirmed/Forming/Early/None) + neutral tones; reconcileVerdict (expanded-row verdict sentence)
   tooltipDefs.js      — TIPS.* rich tooltip definitions
   actions/tooltip.js  — Svelte action: desktop hover + mobile tap-to-open (touchend on iOS)
   api/
@@ -136,7 +136,7 @@ src/lib/
     SetupRadar.svelte       — Setup Radar panel (radar.js)
     LongTermScanPanel.svelte — Long-Term Setup watchlist scan (longTermSetup.js)
     EtfDashboard.svelte     — UCITS ETF table (Stocks|ETFs header toggle) + catalog search add bar
-    HighlightsStrip.svelte  — cross-view "Today" ACT/SOON digest + in-browser notifications
+    HighlightsStrip.svelte  — "Today": good companies below their usual price, then chart setups (closed) + in-browser notifications
     ScanSummary.svelte      — one-line "Scans" summary; opens one scan panel + filters the watchlist to its tickers
     SettingsPanel.svelte    — API keys, AI prompts, notification toggle
     TooltipOverlay.svelte
@@ -215,7 +215,7 @@ Watchlist-wide scan for early entries in quality names on sale — display-only,
 
 Readiness: `ACT` needs score ≥ 7 **and** a non-zero Fear component — which now (v0.21) requires *both* a fearful market **and** this ticker being genuinely down, so ACT never fires on a greedy market or on a name that isn't itself on sale · `SOON` ≥ 5 · `WATCH` ≥ 3 (below 3, excluded entirely). All inputs are already computed elsewhere on the ticker object (`data.indicators`, `data.rs`, `data.smartMoney`, `data.metrics`) — zero new API calls.
 
-Each hit also carries **`tierHint`** and **`waitingOn`** (v0.25, `readiness.js`'s `scoreTierHint`/`rankGaps`): a `6.2 SOON` shows `+0.8 to ACT`; a score ≥ 7 stuck below ACT names the actual reason — `needs market fear` or, taking precedence since it wins the readiness gate outright, `capped by downtrend` (mirrors the risk-context caps above) — instead of leaving the gate to be reverse-engineered from the source.
+Each hit also carries **`tierHint`** and **`waitingOn`** (v0.25, `readiness.js`'s `scoreTierHint`/`rankGaps`): a 6.2 shows `+0.8 to Confirmed`; a score ≥ 7 stuck below ACT names the actual reason — `needs market fear` or, taking precedence since it wins the readiness gate outright, `capped by downtrend` (mirrors the risk-context caps above) — instead of leaving the gate to be reverse-engineered from the source.
 
 ## ETF section (etf.js)
 
@@ -230,7 +230,7 @@ Entry point `computeEtfSignals(list, spyCloses)` — per proxy `{ price, rs, gro
 
 Display-only (does not feed `computeScore`). Catalog in `etflist.svelte.js`, localStorage key `etfList`, user-editable (add needs UCITS ticker + US proxy). Proxy candles fetched in `handleRefresh` per unique proxy (SPY/QQQ usually cache hits) and hydrated on startup from `td_ts_1day_<proxy>_1day_250`.
 
-Each proxy also carries display-only `indicators { trendState, wRsi, rangePos52w, roc13w }` feeding `generateEtfThesis()` in the expanded row. The add panel searches a curated ~55-fund UCITS catalog (`etfCatalog.js`). `highlights.js` turns the ACT/SOON rows from here, from the stock setups and from Long-Term Setup (ACCUMULATE → ACT, WATCHLIST → SOON, same inputs as `LongTermScanPanel`) into the cross-view "Today" digest (`computeHighlights`) plus a notification diff (`computeNotifications`, localStorage `notifySeen`, opt-in `notifyEnabled` in Settings), rendered by `HighlightsStrip.svelte`.
+Each proxy also carries display-only `indicators { trendState, wRsi, rangePos52w, roc13w }` feeding `generateEtfThesis()` in the expanded row. The add panel searches a curated ~55-fund UCITS catalog (`etfCatalog.js`). `highlights.js` feeds the Today strip (`HighlightsStrip.svelte`): `cheapQuality(list)` = Quality ≥ `QUALITY_GATE`, P/E ≤ −15% vs its own 5y median, P/S not ≥ +15% (missing P/S is allowed; < 12 quarters is flagged and sorted last), then `computeHighlights` = the SOON/ACT setups, dips and ETF rows, closed by default. Long-Term statuses are not in the strip. `computeNotifications` (opt-in `notifyEnabled`, localStorage `notifyCheapSeen`) fires when a name enters the cheap-quality list, and again only after its P/E recovered above −10%. The rule itself is untested until the archive has 6–12 months.
 
 **Published snapshots (deploy.yml + scripts/snapshot.mjs):** the reliable clock is an **external pinger** (cron-job.org, set up by Peter outside the repo, README has the settings) calling `workflow_dispatch` with `mode=auto` every 20 min, 09:30–16:50 ET weekdays. The workflow's own crons (`17,47 13-21 * * 1-5`, every 30 min across the session in EDT and EST) are **backup only**: GitHub starts them 3–18 h late or drops them (none ran during market hours Dec 7–9 2026). The `gate` classifies scheduled and `auto` runs by the New York time they actually start: weekday 09:30–16:25 → `open` (intraday, ~40 Finnhub calls, 0 TD), anything else → `close`. A timed close (`SNAPSHOT_TIMED=true`: cron or `auto`) in a session that already has one becomes `reuse` (16:25 → 16:25 ET session day); a manual dispatch with the default `mode=close` always refetches. Skipping runs lost whole days twice (Oct 19–Nov 7, Dec 1–3 2026) while reporting green — **never add a skip to the gate again**. `deploy-pages` runs after a wait and retries once: it can fail to find the just-uploaded artifact. `snapshot.mjs` throws when no quote came back this run, so a dead key fails the job (red run, live site untouched) instead of publishing old prices under a fresh `generatedAt`. GitHub disables scheduled workflows in public repos after 60 days without a push; the header's ⚠ age label is how that would show. `snapshot.mjs` loads the **real** `finnhub.svelte.js` / `twelvedata.svelte.js` through Vite `ssrLoadModule` against an in-memory localStorage, runs the same fetches the app does for `watchlist.json` + ETF proxies + SPY, and publishes the resulting `fh_*` / `td_*` cache entries as `snapshot.json` (it aborts if a key string would leak). `close` = a fresh run; `open` = start from the live snapshot so only expired entries refetch (quotes, F&G, BTC); push deploys `reuse` the live file and make zero calls. `scripts/fetch-macro.mjs` → `macro.json` runs on every deploy. Secrets: `FINNHUB_API_KEY`, `TWELVEDATA_API_KEY`, `FRED_API_KEY`. Deploys queue (`cancel-in-progress: false`) so a push never kills a snapshot run.
 
@@ -268,10 +268,8 @@ Three-slice framework for long-horizon accumulation, all display-only:
 
 `tone.js` holds **the** palette — `good` green · `partial` amber · `caution` orange · `danger` red · `waiting` slate · `none` grey — plus `toneColor()` / `toneStyle()`. Everything that colours a state imports from here; nothing redefines a hex locally for a shared state.
 
-`readiness.js` maps the ACT / SOON / WATCH / WAIT tiers onto it (`readinessTone/Color/Style`), used by Setup Radar, Dip Hunter, the ETF table and the FundamentalsBar setup cards. Before this it was four near-copies that had drifted: SOON was purple in a badge class and amber in the hex variant *of the same file*, and WATCH was grey in two panels and near-white in a third. **Don't reintroduce a local readiness ramp** — one state, one colour.
+**Setups are descriptions, not calls (v0.33).** The engines keep ACT / SOON / WATCH / WAIT internally; `readiness.js` is the only place that turns them into a label (`readinessLabel`: Confirmed / Forming / Early / None) and a colour. ACT is `neutral` (near-white), SOON and WATCH `waiting`, WAIT `none`. The backtest found no proven timing value, so **never give a setup, dip or ETF entry/exit green, amber or red**, and never print the raw tier. This replaced `signalTone` and the direction argument of `scoreTone`. Don't reintroduce a local readiness ramp.
 
-- **`signalTone(readiness, isBuy)`** — a SELL never borrows the buy green. `SELL ACT` is red, `SELL SOON` orange. `EtfDashboard` rendered both directions through the same class before, so a strong exit signal read as "good to buy".
-- **`scoreTone(score, direction)`** — the shared ACT ≥7 / SOON ≥5 tiers, inverted for `'exit'`: a high exit score is sell pressure, so it renders red, not green. `EtfDashboard` calls it through local `entryColor` / `exitColor` aliases.
 - **Per-engine score bands stay per-engine.** Setup Radar's 4.5 cutoff mirrors `signals.js`'s own FORMING band and is deliberately *not* the 5.0 that Dip/ETF use — only the colour resolution is shared, not the thresholds.
 - Class-vs-hex disagreements inside `FundamentalsBar` (RSI, ADX, Stoch, Conviction, Volume, support proximity) and `EtfDashboard` (PULLBACK trend state) were the same defect in miniature — the inline text said purple `uncertain`, the tooltip hex said amber, for the same condition. The class now follows the hex. `uncertain` (purple) is no longer used for a "middle" state anywhere.
 
@@ -297,7 +295,7 @@ The expanded row is the primary surface. Desktop order: **verdict sentence → c
 - **Colour only verdicts**: neutral facts (Mkt Cap, Div Yield, EMA values, un-thresholded metrics) are `text-secondary`; ADX is green only on the Trend tab; below-EMA is neutral on the Pullback tab; lagging RS in an ACCUMULATION radar row is `waiting`, not red.
 - Stale quotes are flagged once in the header (`⚠ Quotes 12 min old`), not per row.
 
-**Table-first (v0.26):** Setup Radar / Dip Hunter / Long-Term panels are closed behind `ScanSummary` (`Setups 1 SOON · Dips 0 · Long-term 0 ready of 13`). Clicking an item opens that panel (App `openScan`, bound via function bindings to each panel's `collapsed`) and filters the watchlist (`tableFilter` → `WatchlistTable filterSymbols`); clicking again, the panel header, or "clear filter" closes both. The table's **Signals** column (and the mobile card's chip row) is `signalChips(rows, ltSetup)` from readiness.js — only radar-surfaced setups, no WAIT chips. On phones Market Context starts collapsed and the Today strip is one scrollable line: acceptance is the first watchlist card above the fold at 402×874 and 1440×900.
+**Table-first (v0.26):** Setup Radar / Dip Hunter / Long-Term panels are closed behind `ScanSummary` (`Setups 1 Forming · Dips 0 · Long-term 0 ready of 13`). Clicking an item opens that panel (App `openScan`, bound via function bindings to each panel's `collapsed`) and filters the watchlist (`tableFilter` → `WatchlistTable filterSymbols`); clicking again, the panel header, or "clear filter" closes both. The table's **Signals** column (and the mobile card's chip row) is `signalChips(rows, ltSetup)` from readiness.js — only radar-surfaced setups, no WAIT chips. On phones Market Context starts collapsed and the Today strip is one scrollable line: acceptance is the first watchlist card above the fold at 402×874 and 1440×900.
 
 ## Two-view playbooks (FundamentalsBar.svelte)
 
@@ -312,7 +310,7 @@ The expanded row's indicator bar carries ~29 cards. An `All | Trend Setup | Pull
 
 ## AI export (export.js)
 
-"Copy for AI" — formats the full dashboard reading for a ticker as plain text and merges it into a user-editable prompt template, for pasting into any external LLM chat. Display-only, zero new API calls. Also: `buildWatchlistPrompt` ("Rank watchlist with AI" above the table, one `buildWatchlistLine` per shown ticker) and `buildEtfPrompt` (Copy for AI in the expanded ETF row) — both fixed templates, not user-editable. The stock snapshot carries LONG-TERM, revenue history, valuation vs 5y median and score trend (`getScoreHistory` passed in). Shipped template bodies from before v0.32 live in `legacyPrompts.js`: a stored template still equal to one is upgraded on load, edits are kept. Mobile picks the template via a `<select>` in the sticky bar. Clipboard write is `clipboard.js`. Setup and dip readiness in both stock prompts come from `tickerSetups` (radar.js), never `d.setups`, so the prompt matches the table.
+"Copy for AI" — formats the full dashboard reading for a ticker as plain text and merges it into a user-editable prompt template, for pasting into any external LLM chat. Display-only, zero new API calls. Also: `buildWatchlistPrompt` ("Rank watchlist with AI" above the table, one `buildWatchlistLine` per shown ticker) and `buildEtfPrompt` (Copy for AI in the expanded ETF row) — both fixed templates, not user-editable. The stock snapshot carries LONG-TERM, revenue history, valuation vs 5y median and score trend (`getScoreHistory` passed in). Shipped template bodies from before v0.33 live in `legacyPrompts.js`: a stored template still equal to one is upgraded on load, edits are kept. Mobile picks the template via a `<select>` in the sticky bar. Clipboard write is `clipboard.js`. Setup and dip readiness in both stock prompts come from `tickerSetups` (radar.js), never `d.setups`, so the prompt matches the table.
 
 - `buildStockSnapshot(ticker, d, marketCtx)` — plain-text snapshot: price/52w range, score + badge + conviction, technicals with interpretation labels (RSI/MACD/ADX/etc.), weekly Pullback + Momentum setups, fundamentals, RS vs SPY, smart money, dip score, market context (VIX/F&G/SPY trend), days-to-earnings. Every missing/null field renders `n/a` — never throws, so a thin ticker (few bars, no fundamentals) still produces a usable snapshot.
 - `buildPrompt(body, snapshot, symbol)` — substitutes `{{DATA}}`, `{{TICKER}}`, `{{DATE}}` into a template body. Unknown placeholders are left untouched (no silent data loss if a template typos a token).

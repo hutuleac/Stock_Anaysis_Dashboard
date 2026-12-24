@@ -1,53 +1,33 @@
 import { describe, it, expect } from 'vitest';
-import { readinessTone, readinessColor, readinessStyle, signalTone, signalColor, scoreTone, scoreColor, scoreTierHint, rankGaps, reconcileVerdict, signalChips } from '../src/lib/readiness.js';
+import { readinessLabel, readinessTone, readinessColor, readinessStyle, scoreTone, scoreColor, scoreTierHint, rankGaps, reconcileVerdict, signalChips } from '../src/lib/readiness.js';
 import { TONE, toneColor, toneStyle } from '../src/lib/tone.js';
 
-describe('readiness tones', () => {
-  it('maps every readiness tier, and unknown input falls back to no-data', () => {
-    expect(readinessTone('ACT')).toBe('good');
-    expect(readinessTone('SOON')).toBe('partial');
-    expect(readinessTone('WATCH')).toBe('waiting');
-    expect(readinessTone('WAIT')).toBe('none');
+describe('setup stages', () => {
+  it('names every tier, and unknown input falls back to no-data', () => {
+    expect(['ACT', 'SOON', 'WATCH', 'WAIT'].map(readinessLabel)).toEqual(['Confirmed', 'Forming', 'Early', 'None']);
+    expect(readinessLabel(undefined)).toBe('—');
     expect(readinessTone(undefined)).toBe('none');
     expect(readinessTone('WHATEVER')).toBe('none');
   });
 
-  it('renders one colour per tier, shared with the tone palette', () => {
-    expect(readinessColor('ACT')).toBe(TONE.good.color);
-    expect(readinessColor('SOON')).toBe(TONE.partial.color);
-    expect(readinessStyle('ACT')).toBe(toneStyle('good'));
-  });
-});
-
-describe('direction-aware signals', () => {
-  it('never colours a sell signal with the buy green', () => {
-    expect(signalColor('ACT', true)).toBe(TONE.good.color);
-    expect(signalColor('ACT', false)).toBe(TONE.danger.color);
-    expect(signalColor('ACT', false)).not.toBe(signalColor('ACT', true));
+  it('never uses a verdict colour: a setup is not a buy or a sell call', () => {
+    const verdicts = ['good', 'partial', 'caution', 'danger'];
+    for (const r of ['ACT', 'SOON', 'WATCH', 'WAIT']) expect(verdicts).not.toContain(readinessTone(r));
+    for (const s of [0, 3, 5, 7, 10]) expect(verdicts).not.toContain(scoreTone(s));
   });
 
-  it('keeps sell urgency on its own ramp', () => {
-    expect(signalTone('ACT', false)).toBe('danger');
-    expect(signalTone('SOON', false)).toBe('caution');
-    expect(signalTone('WATCH', false)).toBe('waiting');
-    expect(signalTone('WAIT', false)).toBe('none');
+  it('keeps the strongest tier distinguishable, from the shared palette', () => {
+    expect(readinessColor('ACT')).toBe(TONE.neutral.color);
+    expect(readinessColor('ACT')).not.toBe(readinessColor('SOON'));
+    expect(readinessStyle('ACT')).toBe(toneStyle('neutral'));
   });
 });
 
 describe('scoreTone', () => {
-  it('uses the shared ACT >= 7 / SOON >= 5 tiers for an entry score', () => {
-    expect(scoreTone(8.2)).toBe('good');
-    expect(scoreTone(7)).toBe('good');
-    expect(scoreTone(6.9)).toBe('partial');
-    expect(scoreTone(5)).toBe('partial');
-    expect(scoreTone(4.9)).toBe('waiting');
-  });
-
-  it('inverts for an exit score, where a high number means get out', () => {
-    expect(scoreTone(8.2, 'exit')).toBe('danger');
-    expect(scoreTone(6, 'exit')).toBe('caution');
-    expect(scoreTone(2, 'exit')).toBe('waiting');
-    expect(scoreColor(8.2, 'exit')).not.toBe(scoreColor(8.2, 'entry'));
+  it('highlights a score from 7 up', () => {
+    expect(scoreTone(7)).toBe('neutral');
+    expect(scoreTone(6.9)).toBe('waiting');
+    expect(scoreColor(7)).toBe(TONE.neutral.color);
   });
 
   it('treats a missing score as no data, not as a zero', () => {
@@ -60,9 +40,9 @@ describe('scoreTone', () => {
 
 describe('scoreTierHint', () => {
   it('reports the distance to the next tier', () => {
-    expect(scoreTierHint(6.2)).toBe('+0.8 to ACT');
-    expect(scoreTierHint(4.3)).toBe('+0.7 to SOON');
-    expect(scoreTierHint(1)).toBe('+2 to WATCH');
+    expect(scoreTierHint(6.2)).toBe('+0.8 to Confirmed');
+    expect(scoreTierHint(4.3)).toBe('+0.7 to Forming');
+    expect(scoreTierHint(1)).toBe('+2 to Early');
   });
 
   it('is null at the top tier with no blocked reason', () => {
@@ -76,7 +56,7 @@ describe('scoreTierHint', () => {
   });
 
   it('ignores a blocked reason below the top tier — the gap is the real answer', () => {
-    expect(scoreTierHint(6, { blocked: 'needs market fear' })).toBe('+1 to ACT');
+    expect(scoreTierHint(6, { blocked: 'needs market fear' })).toBe('+1 to Confirmed');
   });
 
   it('treats a missing score as no hint', () => {
@@ -134,8 +114,8 @@ describe('reconcileVerdict', () => {
   it('bearish score + pullback SOON/ACT in the radar → staged accumulation', () => {
     for (const readiness of ['SOON', 'ACT']) {
       const v = reconcileVerdict('LEAN_SHORT', rows({ pullback: { readiness, inRadar: true } }));
-      expect(v.text).toMatch(/Weak now, accumulation setup forming/);
-      expect(v.tone).toBe('partial');
+      expect(v.text).toMatch(/Weak now, with a pullback setup/);
+      expect(v.tone).toBe('waiting');
     }
   });
 
@@ -143,9 +123,9 @@ describe('reconcileVerdict', () => {
     expect(reconcileVerdict('LEAN_SHORT', rows({ pullback: { readiness: 'SOON', inRadar: false } }))).toBeNull();
   });
 
-  it('bullish score + breakout ACT → trend confirmed', () => {
+  it('bullish score + breakout ACT → confirmed breakout', () => {
     const v = reconcileVerdict('STRONG_LONG', rows({ momentum: { readiness: 'ACT', inRadar: true } }));
-    expect(v).toEqual({ tone: 'good', text: 'Trend confirmed — breakout entry' });
+    expect(v).toEqual({ tone: 'neutral', text: 'Strong score, with a confirmed breakout on the weekly chart' });
     expect(reconcileVerdict('STRONG_LONG', rows({ momentum: { readiness: 'SOON', inRadar: true } }))).toBeNull();
   });
 
