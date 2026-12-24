@@ -20,7 +20,7 @@
     const ctx = { fearGreed: marketData?.fearGreed?.data?.score ?? null, creditStress: marketData?.macro?.creditStress ?? null };
     const rows = list.filter(x => x.data?.timingScore && x.data.quote?.data?.c)
       .map(x => ({ symbol: x.symbol, status: buildLongTermSetup(x.data.timingScore, x.data.qualityScore ?? null, ctx).status }));
-    return { total: rows.length, ready: rows.filter(r => r.status === 'ACCUMULATE' || r.status === 'OVERSOLD_BUT_CAUTION') };
+    return { total: rows.length, ready: rows.filter(r => r.status === 'ACCUMULATE') };
   });
 
   // "1 SOON · 2 WATCH" — non-zero tiers, strongest first.

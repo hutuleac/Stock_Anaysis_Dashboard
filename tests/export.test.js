@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { buildStockSnapshot, buildPrompt, DEFAULT_TEMPLATES } from '../src/lib/export.js';
+import { buildStockSnapshot, buildPrompt, buildWatchlistPrompt, DEFAULT_TEMPLATES } from '../src/lib/export.js';
+import { tickerSetups } from '../src/lib/radar.js';
 
 // Rich ticker data object, mirroring tests/dip.test.js conventions.
 function makeData(overrides = {}) {
@@ -170,5 +171,24 @@ describe('watchlist + ETF prompts', () => {
     const s = buildStockSnapshot({ symbol: 'X' }, d, {}, [{ score: 50, ts: Date.now() - 30 * 864e5 }]);
     expect(s).toContain('REVENUE (annual): 2024 $2.0B (+10%) → 2025 $2.5B (+25%)');
     expect(s).toMatch(/SCORE TREND: 50 → .* over 30 days/);
+  });
+});
+
+describe('prompts agree with the dashboard', () => {
+  // The radar lifts readiness one tier when AVWAP is reclaimed and POC is not below.
+  const nudged = {
+    setups: { pullback: { score: 6.1, readiness: 'SOON', components: [] }, momentum: { score: 1, readiness: 'WAIT', components: [] } },
+    anchors: { avwap: { reclaimed: true }, poc: { position: 'above' } },
+  };
+  it('setup readiness is the one the table shows', () => {
+    const data = makeData(nudged);
+    expect(tickerSetups('AMZN', data).pullback.readiness).toBe('ACT');
+    expect(buildStockSnapshot(TICKER, data, CTX)).toContain('Pullback 6.1/10 (ACT)');
+    expect(buildWatchlistPrompt([{ ticker: TICKER, data }], CTX)).toContain('pullback 6.1/10 ACT');
+  });
+  it('the ranking prompt gives long-term status the market context', () => {
+    const data = makeData({ timingScore: { total: 60, label: 'WATCH' }, qualityScore: { total: 80, label: 'HIGH' } });
+    expect(buildWatchlistPrompt([{ ticker: TICKER, data }], CTX)).toContain('LT WATCHLIST');
+    expect(buildWatchlistPrompt([{ ticker: TICKER, data }], { ...CTX, fearGreedValue: 20 })).toContain('LT ACCUMULATE');
   });
 });

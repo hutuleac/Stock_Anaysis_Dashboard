@@ -527,7 +527,7 @@ export function generateThesis(tickerData, scoreResult) {
   }
 
   if (quote.dp !== undefined && quote.dp !== null) {
-    if (quote.dp > 3)       bulls.push(`Strong session today (+${quote.dp.toFixed(1)}%) — institutional buying likely.`);
+    if (quote.dp > 3)       bulls.push(`Strong session today (+${quote.dp.toFixed(1)}%).`);
     else if (quote.dp < -3) bears.push(`Down ${Math.abs(quote.dp).toFixed(1)}% today — selling pressure is elevated.`);
   }
 

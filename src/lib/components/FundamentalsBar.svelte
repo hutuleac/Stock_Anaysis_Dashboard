@@ -491,7 +491,7 @@
         {@const levels = data.indicators.swingLows}
         {@const labels = ['S1', 'S2', 'S3']}
         {@const pctAbove = (p) => price ? Math.round((price - p) / p * 100 * 10) / 10 : null}
-        <div class="flex flex-col sm:min-w-[90px] cursor-default" use:tipAction={() => ({ ...TIPS.swingLows, current: { value: `$${levels[0].price}`, label: 'Nearest support', color: '#22c55e' } })}>
+        <div class="flex flex-col sm:min-w-[90px] cursor-default" use:tipAction={() => ({ ...TIPS.swingLows, current: { value: `$${levels[0].price}`, label: price && levels[0].price > price ? 'Broken — price is below it' : 'Most recent support', color: price && levels[0].price > price ? '#ef4444' : '#22c55e' } })}>
           <span class="text-[12px] sm:text-[13px] text-text-muted uppercase tracking-wider">Support</span>
           <div class="flex flex-col gap-0.5 mt-0.5">
             {#each levels as lvl, i}
@@ -500,7 +500,7 @@
                 <span class="text-[13px] text-text-muted font-mono w-[14px]">{labels[i]}</span>
                 <span class="text-[12px] font-mono text-text-primary">${lvl.price}</span>
                 {#if pct !== null}
-                  <span class="text-[13px] {pct < 3 ? 'text-warning' : 'text-text-muted'}">+{pct}%</span>
+                  <span class="text-[13px] {pct < 0 ? 'text-danger' : pct < 3 ? 'text-warning' : 'text-text-muted'}">{pct < 0 ? `${pct}% broken` : `+${pct}%`}</span>
                 {/if}
               </div>
             {/each}

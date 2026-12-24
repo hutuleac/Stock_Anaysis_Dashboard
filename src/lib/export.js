@@ -5,7 +5,7 @@
 import { computeScore, getDaysToEarnings } from './scoring.js';
 import { computePEG, valuationVsHistory } from './valuation.js';
 import { pct52wRange } from './indicators.js';
-import { computeDipRadar } from './dip.js';
+import { tickerSetups } from './radar.js';
 import { buildLongTermSetup } from './longTermSetup.js';
 
 const NA = 'n/a';
@@ -61,10 +61,9 @@ export function buildStockSnapshot(ticker, d, marketCtx, scoreHistory = []) {
   const peg = eps !== null && pe !== null ? computePEG(pe, eps) : null;
   const sm = d?.smartMoney?.data;
   const buyPct = num(sm?.rec?.buyRatio) !== null ? Math.round(sm.rec.buyRatio * 100) : null;
-  const dipHit = d ? (computeDipRadar(
-    [{ symbol, data: d }],
-    { fearGreedValue: marketCtx?.fearGreedValue ?? null, spyBelowEma50: marketCtx?.spyDowntrend === true }
-  )[0] ?? null) : null;
+  // tickerSetups, not d.setups: the readiness the table shows (AVWAP/POC nudge included)
+  const su = d ? tickerSetups(symbol, d, { fearGreedValue: marketCtx?.fearGreedValue ?? null, spyBelowEma50: marketCtx?.spyDowntrend === true }) : null;
+  const dipHit = su?.dip ?? null;
   const fg = num(marketCtx?.fearGreedValue);
   const days = getDaysToEarnings(d?.earnings);
   const t = d?.timingScore, qs = d?.qualityScore;
@@ -79,7 +78,7 @@ export function buildStockSnapshot(ticker, d, marketCtx, scoreHistory = []) {
       ` (technical ${fmt(s.technical)}, fundamental ${fmt(s.fundamental)}, sentiment ${fmt(s.sentiment)})` +
       (s.regimeNote ? ` · note: ${s.regimeNote}` : ''),
     `TECHNICALS (daily): RSI ${rsi !== null ? `${rsi} (${rsiLabel(rsi)}, ${ind.rsiDirection ?? NA})` : NA} · MACD ${macdLine} · ADX ${fmt(ind.adx)} · Stoch %K ${fmt(ind.stochK)} · EMA stack: ${ind.emaStack ?? NA} · Bollinger: ${bbLine} · ATR ${fmt(ind.atr)} (weekly ${fmt(d?.weekly?.atr)})`,
-    `SETUPS (weekly): ${setupLine('Pullback', d?.setups?.pullback)} · ${setupLine('Momentum', d?.setups?.momentum)} · weekly RSI ${fmt(d?.setups?.meta?.wRsi)}`,
+    `SETUPS (weekly): ${setupLine('Pullback', d?.setups?.pullback && su.pullback)} · ${setupLine('Momentum', d?.setups?.momentum && su.momentum)} · weekly RSI ${fmt(d?.setups?.meta?.wRsi)}`,
     `FUNDAMENTALS: P/E ${fmt(pe)} · PEG ${peg !== null ? Math.round(peg * 10) / 10 : NA} · EPS growth ${fmtSigned(eps)} · Rev growth ${fmtSigned(m.revenueGrowthTTMYoy)} · Net margin ${fmt(m.netProfitMarginTTM, '%')} · P/S ${fmt(m.psTTM)} · Div yield ${fmt(m.dividendYieldIndicatedAnnual, '%')}`,
     `REL. STRENGTH vs SPY: 1M ${fmtSigned(d?.rs?.rs1m)} · 3M ${fmtSigned(d?.rs?.rs3m)}`,
     `SMART MONEY: insider MSPR ${fmtSigned(sm?.mspr3m, '')} · analysts ${fmt(buyPct, '% buy')}${sm?.rec?.deteriorating === true ? ' (deteriorating)' : ''}`,
@@ -108,14 +107,15 @@ function historyLines(d, m, scoreNow, scoreHistory) {
 }
 
 // One line per ticker for the watchlist-ranking prompt.
-export function buildWatchlistLine(ticker, d) {
+export function buildWatchlistLine(ticker, d, marketCtx) {
   const q = d?.quote?.data ?? {}, m = d?.metrics?.data?.metric ?? {};
   const s = computeScore(d ?? {});
   const pe = num(m.peNormalizedAnnual) ?? num(m.peBasicExclExtraTTM);
   const peg = pe !== null && num(m.epsGrowthTTMYoy) !== null ? computePEG(pe, m.epsGrowthTTMYoy) : null;
-  const lt = d ? buildLongTermSetup(d.timingScore ?? null, d.qualityScore ?? null, {}) : null;
-  const su = (x) => x ? `${x.score}/10 ${x.readiness}` : NA;
-  return `${ticker.symbol}${ticker.sector ? ` (${ticker.sector})` : ''}: ${num(q.c) !== null ? `$${q.c}` : NA} · score ${fmt(s.score)} ${s.badge ?? ''} · LT ${lt?.status ?? NA} Q${fmt(d?.qualityScore?.total)} T${fmt(d?.timingScore?.total)} · PEG ${peg !== null ? Math.round(peg * 10) / 10 : NA} · rev ${fmtSigned(m.revenueGrowthTTMYoy)} · RS3m ${fmtSigned(d?.rs?.rs3m)} · pullback ${su(d?.setups?.pullback)} · momentum ${su(d?.setups?.momentum)}`;
+  const lt = d ? buildLongTermSetup(d.timingScore ?? null, d.qualityScore ?? null, { fearGreed: num(marketCtx?.fearGreedValue), creditStress: marketCtx?.macro?.creditStress ?? null }) : null;
+  const setups = d ? tickerSetups(ticker.symbol, d) : null;
+  const su = (key) => d?.setups?.[key] ? `${fmt(setups[key].score)}/10 ${setups[key].readiness}` : NA;
+  return `${ticker.symbol}${ticker.sector ? ` (${ticker.sector})` : ''}: ${num(q.c) !== null ? `$${q.c}` : NA} · score ${fmt(s.score)} ${s.badge ?? ''} · LT ${lt?.status ?? NA} Q${fmt(d?.qualityScore?.total)} T${fmt(d?.timingScore?.total)} · PEG ${peg !== null ? Math.round(peg * 10) / 10 : NA} · rev ${fmtSigned(m.revenueGrowthTTMYoy)} · RS3m ${fmtSigned(d?.rs?.rs3m)} · pullback ${su('pullback')} · momentum ${su('momentum')}`;
 }
 
 export const WATCHLIST_TEMPLATE = `You are my portfolio strategist. Below is my whole watchlist from my dashboard, taken {{DATE}}, one line per stock.
@@ -138,7 +138,7 @@ ${FORMAT}`;
 export function buildWatchlistPrompt(items, marketCtx) {
   const fg = num(marketCtx?.fearGreedValue);
   const ctx = `MARKET: Fear&Greed ${fg !== null ? `${fg} (${fgZone(fg)})` : NA} · ${marketCtx?.spyDowntrend === true ? 'SPY downtrend' : marketCtx?.spyDowntrend === false ? 'SPY uptrend' : `SPY trend ${NA}`}`;
-  const data = [ctx, ...items.map(({ ticker, data }) => buildWatchlistLine(ticker, data))].join('\n');
+  const data = [ctx, ...items.map(({ ticker, data }) => buildWatchlistLine(ticker, data, marketCtx))].join('\n');
   return buildPrompt(WATCHLIST_TEMPLATE, data, 'watchlist');
 }
 
