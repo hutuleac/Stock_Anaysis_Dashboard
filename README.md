@@ -57,9 +57,9 @@ The **Scans** line sums up three watchlist-wide radars. Click one to open it, an
 
 ### "What is the risk if I buy here?"
 
-Click any row for the deep dive: the chart, where a stop and a target would sit, how much you risk for what you could gain, and which setups are active. Every setup shows what it's still **waiting on**, e.g. `waiting on Structure Breakout +3`.
+Click any row. It opens with a summary: how good the company is, how it is priced against its own past, how fast it grows, and the main risk. Below it are the chart, where a stop and a target would sit, how much you risk for what you could gain, and which setups are active. Every setup shows what it's still **waiting on**, e.g. `waiting on Structure Breakout +3`.
 
-<img src="docs/screenshots/02-deep-dive.png" alt="Expanded row: one-year chart with moving averages and Bollinger Bands, Entry and Risk, setups" width="100%"/>
+<img src="docs/screenshots/02-deep-dive.png" alt="Opened stock: a summary of quality, valuation, growth and main risk, then the chart, Entry and Risk, setups" width="100%"/>
 
 ### "Is it a company worth holding?"
 
@@ -168,7 +168,7 @@ git clone https://github.com/hutuleac/Stock_Anaysis_Dashboard
 cd Stock_Anaysis_Dashboard
 npm install
 npm run dev     # http://localhost:5173 (demo data until you add keys)
-npm test        # 629 unit tests, ~1 s
+npm test        # 635 unit tests, ~1 s
 ```
 
 ---
@@ -202,7 +202,7 @@ npm test        # 629 unit tests, ~1 s
 | Data | Finnhub + TwelveData + FRED free tiers |
 | Storage | Browser localStorage only |
 | Hosting | GitHub Pages, deployed and snapshotted by GitHub Actions |
-| Tests | Vitest: 629 tests over every engine (indicators, scoring, setups, dips, ETFs, long-term, snapshot) |
+| Tests | Vitest: 635 tests over every engine (indicators, scoring, setups, dips, ETFs, long-term, snapshot) |
 
 <details>
 <summary><b>Indicator maths notes</b></summary>

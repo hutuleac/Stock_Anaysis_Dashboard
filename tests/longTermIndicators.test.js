@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { timingChips, qualityChips, chipColor, chipTone, chipStyle, statusTone, timingTone, qualityTone, timingHint, qualityHint, timingRows, qualityRows } from '../src/lib/longTermIndicators.js';
+import { timingChips, qualityChips, chipColor, chipTone, chipStyle, statusLabel, statusTone, timingTone, qualityTone, timingHint, qualityHint, timingRows, qualityRows } from '../src/lib/longTermIndicators.js';
 import { TIMING_MAX } from '../src/lib/timingScore.js';
 
 describe('timingChips', () => {
@@ -77,12 +77,18 @@ describe('colour coding', () => {
   });
 
   it('statusTone gives ACCUMULATE, WATCHLIST and CHECK-QUALITY distinct tones', () => {
-    expect(statusTone('ACCUMULATE')).toBe('good');
+    expect(statusTone('ACCUMULATE')).toBe('neutral'); // no edge in the backtest, so never green
     expect(statusTone('WATCHLIST')).toBe('partial');
     expect(statusTone('OVERSOLD_BUT_CAUTION')).toBe('caution');
     expect(statusTone('WAIT')).toBe('waiting');
     expect(statusTone('INSUFFICIENT_DATA')).toBe('none');
     expect(statusTone('SOMETHING_NEW')).toBe('none');
+  });
+
+  it('statusLabel never prints a buy word', () => {
+    expect(statusLabel('ACCUMULATE')).toBe('QUALITY + TIMING');
+    expect(statusLabel('OVERSOLD_BUT_CAUTION')).toBe('CHECK QUALITY');
+    expect(statusLabel('WATCHLIST')).toBe('WATCHLIST');
   });
 
   it('totals are toned by the gate bands, not the generic fill ratio', () => {

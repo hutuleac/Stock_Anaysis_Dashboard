@@ -30,7 +30,7 @@
   const items = $derived([
     { key: 'setups',   label: 'Setups',    tiers: tiers(setups), symbols: setups.map(h => h.symbol) },
     { key: 'dips',     label: 'Dips',      tiers: tiers(dips),   symbols: dips.map(h => h.symbol) },
-    { key: 'longterm', label: 'Long-term', text: `${longTerm.ready.length} ready of ${longTerm.total}`, symbols: longTerm.ready.map(r => r.symbol) },
+    { key: 'longterm', label: 'Long-term', text: `${longTerm.ready.length} of ${longTerm.total} quality + timing`, symbols: longTerm.ready.map(r => r.symbol) },
   ]);
 </script>
 
@@ -45,7 +45,7 @@
       >
         {it.label}
         {#if it.text}
-          <span class="font-mono {it.symbols.length ? 'text-bull-strong' : 'text-text-muted'}">{it.text}</span>
+          <span class="font-mono {it.symbols.length ? 'text-text-primary' : 'text-text-muted'}">{it.text}</span>
         {:else if it.tiers.length}
           {#each it.tiers as [r, n]}<span class="font-mono ml-1" style="color:{readinessColor(r)}">{n} {readinessLabel(r)}</span>{/each}
         {:else}

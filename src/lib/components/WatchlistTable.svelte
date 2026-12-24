@@ -11,7 +11,8 @@
   import { buildStockSnapshot, buildPrompt, buildWatchlistPrompt } from '../export.js';
   import { copyText } from '../clipboard.js';
   import { buildLongTermSetup } from '../longTermSetup.js';
-  import { chipColor, statusStyle as ltStatusStyle, statusColor, timingHint, qualityHint, timingTone, qualityTone, timingRows, qualityRows } from '../longTermIndicators.js';
+  import { chipColor, statusLabel, statusStyle as ltStatusStyle, statusColor, timingHint, qualityHint, timingTone, qualityTone, timingRows, qualityRows } from '../longTermIndicators.js';
+  import { companySummary } from '../companySummary.js';
   import { toneColor } from '../tone.js';
   import { valuationVsHistory } from '../valuation.js';
   import { getTemplates, getDefaultId, getTemplate } from '../stores/prompts.svelte.js';
@@ -32,7 +33,7 @@
     ? buildLongTermSetup(data.timingScore ?? null, data.qualityScore ?? null, { fearGreed: getMarketContext()?.fearGreedValue ?? null, creditStress: getMarketContext()?.macro?.creditStress ?? null })
     : null;
   const rowSignals = (symbol, data) => signalChips(tickerSetups(symbol, data, dipCtx()), ltSetupFor(data));
-  const LT_CHIP = { ACCUMULATE: 'ACCUM', OVERSOLD_BUT_CAUTION: 'CHECK Q', WATCHLIST: 'WATCH' };
+  const LT_CHIP = { ACCUMULATE: 'QUALITY + TIMING', OVERSOLD_BUT_CAUTION: 'CHECK Q', WATCHLIST: 'WATCH' };
 
   // Open a ticker and, on phones, scroll its header just under the sticky top
   // bar so every stock opens the same way and reads top-to-bottom. Tapping the
@@ -80,7 +81,7 @@
   let copyFallback = $state(null);   // { symbol, text } — shown when clipboard write fails, so mobile users can still select+copy manually
   const canShare = typeof navigator !== 'undefined' && !!navigator.share;
 
-  // Mobile expansion sections — per-session; state carries across ticker opens.
+  // Sections of the opened row — per-session (chart and entry fold on phones only); state carries across ticker opens.
   let openSections = $state({ chart: true, entry: true, indicators: false, longterm: false });
   function toggleSection(k) { openSections[k] = !openSections[k]; }
 
@@ -230,6 +231,11 @@
         aVal = a.symbol;
         bVal = b.symbol;
         return sortDir === 'asc' ? aVal.localeCompare(bVal) : bVal.localeCompare(aVal);
+      } else if (sortBy === 'quality') {
+        // Not checked yet goes last in both directions; it is not a zero.
+        aVal = aData?.qualityScore?.total ?? null;
+        bVal = bData?.qualityScore?.total ?? null;
+        if (aVal === null || bVal === null) return (aVal === null) - (bVal === null);
       } else if (sortBy === 'price') {
         aVal = aData?.quote?.data?.c ?? 0;
         bVal = bData?.quote?.data?.c ?? 0;
@@ -473,15 +479,15 @@
     {@const chipVis = size === 'sm' ? 'inline-block' : 'hidden lg:inline-block'}
     {#if rsChip(data?.rs)}
       {@const chip = rsChip(data?.rs)}
-      <span class="{chipVis} px-1.5 py-0.5 rounded {px} font-semibold {chip.cls}" title={chip.title}>{chip.label}</span>
+      <span class="{chipVis} whitespace-nowrap px-1.5 py-0.5 rounded {px} font-semibold {chip.cls}" title={chip.title}>{chip.label}</span>
     {/if}
     {#if emaStackChip(data?.indicators)}
       {@const chip = emaStackChip(data?.indicators)}
-      <span class="{chipVis} px-1.5 py-0.5 rounded {px} font-semibold {chip.cls}" title={chip.title}>{chip.label}</span>
+      <span class="{chipVis} whitespace-nowrap px-1.5 py-0.5 rounded {px} font-semibold {chip.cls}" title={chip.title}>{chip.label}</span>
     {/if}
     {#if high52wChip(data)}
       {@const chip = high52wChip(data)}
-      <span class="{chipVis} px-1.5 py-0.5 rounded {px} font-semibold {chip.cls}" title={chip.title}>{chip.label}</span>
+      <span class="{chipVis} whitespace-nowrap px-1.5 py-0.5 rounded {px} font-semibold {chip.cls}" title={chip.title}>{chip.label}</span>
     {/if}
   {/snippet}
 
@@ -494,7 +500,8 @@
 
   {#snippet sectionHeader(key, label)}
     <button
-      class="w-full flex items-center justify-between py-2.5 text-left text-xs font-semibold text-text-muted uppercase tracking-wider"
+      class="w-full flex items-center justify-between py-2.5 text-left text-xs font-semibold text-text-muted hover:text-text-secondary uppercase tracking-wider"
+      aria-expanded={openSections[key]}
       onclick={() => toggleSection(key)}
     >{label}<span class="text-text-muted">{openSections[key] ? '▾' : '▸'}</span></button>
   {/snippet}
@@ -565,8 +572,8 @@
           <div class="flex items-center gap-2 mb-1">
             <span class="text-xs font-semibold text-text-muted uppercase tracking-wider cursor-default" use:tipAction={TIPS.ltStatus}>Long-Term Setup</span>
             <span class="text-xs px-1.5 py-0.5 rounded font-semibold cursor-default" style={ltStatusStyle(setup.status)}
-              use:tipAction={() => ({ ...TIPS.ltStatus, current: { value: setup.status.replace(/_/g, ' '), label: '', color: 'inherit' } })}
-            >{setup.status === 'OVERSOLD_BUT_CAUTION' ? 'CHECK QUALITY' : setup.status.replace(/_/g, ' ')}</span>
+              use:tipAction={() => ({ ...TIPS.ltStatus, current: { value: statusLabel(setup.status), label: '', color: 'inherit' } })}
+            >{statusLabel(setup.status)}</span>
           </div>
           {#each setup.reasons as reason, i}
             <p class="text-sm" style={i === 0 ? `color:${statusColor(setup.status)}` : 'color:var(--color-text-muted)'}>{reason}</p>
@@ -632,8 +639,8 @@
     </div>
   {/snippet}
 
-  <!-- Four setup engines, one row each, with the readiness their panels show. -->
-  {#snippet setupRows(rows, setup)}
+  <!-- Three chart setups, one row each, with the readiness their panels show. -->
+  {#snippet setupRows(rows)}
     {@const gapText = (w) => w?.length ? w.map(g => `${g.label} +${g.gap}`).join(' · ') : ''}
     <div class="space-y-1">
       <div class="text-xs font-semibold text-text-muted uppercase tracking-wider mb-1">Setups</div>
@@ -655,37 +662,49 @@
         <span class="font-mono text-text-muted w-12 shrink-0">{rows.dip ? `${rows.dip.score}/10` : '—'}</span>
         <span class="text-text-muted basis-full sm:basis-auto sm:flex-1 min-w-0 pl-[5.5rem] sm:pl-0">{rows.dip ? [rows.dip.tierHint, gapText(rows.dip.waitingOn) && `waiting on ${gapText(rows.dip.waitingOn)}`].filter(Boolean).join(' · ') : 'not a quality dip right now'}</span>
       </div>
-      <div class="flex flex-wrap sm:flex-nowrap items-baseline gap-x-2 text-[13px]">
-        <span class="w-20 shrink-0 text-text-secondary">Long-term</span>
-        {#if setup}
-          <span class="px-1.5 rounded text-[12px] font-semibold shrink-0" style={ltStatusStyle(setup.status)}>{setup.status === 'OVERSOLD_BUT_CAUTION' ? 'CHECK QUALITY' : setup.status.replace(/_/g, ' ')}</span>
-          <span class="text-text-muted basis-full sm:basis-auto sm:flex-1 min-w-0 pl-[5.5rem] sm:pl-0">{setup.reasons?.[0] ?? ''}</span>
-        {:else}
-          <span class="text-text-muted basis-full sm:basis-auto sm:flex-1 min-w-0 pl-[5.5rem] sm:pl-0">no timing data yet</span>
-        {/if}
-      </div>
     </div>
+  {/snippet}
+
+  <!-- What to know first. Details for each line are further down the row. -->
+  {#snippet summaryCard(data, verdict)}
+    {@const s = companySummary(data)}
+    {#if s}
+      <div class="mb-4">
+        <p class="text-base font-semibold text-text-primary mb-2">{s.headline}</p>
+        <dl class="grid grid-cols-[5.5rem_1fr] sm:grid-cols-[6.5rem_1fr] gap-y-1.5 text-sm">
+          {#each s.rows as r (r.label)}
+            <dt class="text-text-muted">{r.label}</dt>
+            <dd class="min-w-0"><span class="font-semibold" style="color:{toneColor(r.tone)}">{r.value}</span>{#if r.detail}<span class="text-text-secondary ml-2">{r.detail}</span>{/if}</dd>
+          {/each}
+        </dl>
+        {#if verdict}<p class="text-[13px] mt-2" style="color:{toneColor(verdict.tone)}">{verdict.text}</p>{/if}
+      </div>
+    {/if}
   {/snippet}
 
   {#snippet expandedPanel(ticker, data, score, variant)}
     {@const setup = ltSetupFor(data)}
     {@const rows = tickerSetups(ticker.symbol, data, dipCtx())}
-    {@const verdict = reconcileVerdict(score.badge, { ...rows, longTerm: setup })}
+    {@const verdict = reconcileVerdict(score.badge, rows)}
     {@const su = topSetup(data?.setups)}
     {@const playbook = su?.kind === 'BREAKOUT' ? 'trend' : su ? 'pullback' : 'all'}
     {#if variant === 'desktop'}
-      {#if verdict}<p class="text-sm font-medium mb-3" style="color:{toneColor(verdict.tone)}">{verdict.text}</p>{/if}
+      {@render summaryCard(data, verdict)}
       <div class="mb-4">
         <PriceChart symbol={ticker.symbol} />
       </div>
       <div class="mb-4 grid lg:grid-cols-2 gap-x-6 gap-y-4">
         <EntryPanel symbol={ticker.symbol} />
-        {@render setupRows(rows, setup)}
+        {@render setupRows(rows)}
       </div>
-      <div class="mb-4">
-        <FundamentalsBar symbol={ticker.symbol} defaultView={playbook} />
+      <div class="border-t border-border/30">
+        {@render sectionHeader('indicators', 'Indicators')}
+        {#if openSections.indicators}<div class="pb-3"><FundamentalsBar symbol={ticker.symbol} defaultView={playbook} /></div>{/if}
       </div>
-      {@render ltCard(ticker, data, setup)}
+      <div class="border-t border-border/30 mb-2">
+        {@render sectionHeader('longterm', 'Long-term details')}
+        {#if openSections.longterm}{@render ltCard(ticker, data, setup)}{/if}
+      </div>
       <!-- AI export toolbar -->
       <div class="flex items-center justify-end gap-1 mb-3 relative">
         <button
@@ -721,9 +740,7 @@
         <div class="fixed inset-0 z-20" onclick={() => { copyMenuSymbol = null; }}></div>
       {/if}
     {:else}
-      <!-- The mobile card above already shows badge + score bar; only the sentence is new. -->
-      {#if verdict}<p class="text-sm font-medium mb-2" style="color:{toneColor(verdict.tone)}">{verdict.text}</p>{/if}
-      <div class="mb-2">{@render setupRows(rows, setup)}</div>
+      {@render summaryCard(data, verdict)}
 
       <!-- Mobile: collapsible sections -->
       <div class="border-t border-border/30">
@@ -741,6 +758,8 @@
         {/if}
       </div>
 
+      <div class="border-t border-border/30 py-2.5">{@render setupRows(rows)}</div>
+
       <div class="border-t border-border/30">
         {@render sectionHeader('indicators', 'Indicators')}
         {#if openSections.indicators}
@@ -749,7 +768,7 @@
       </div>
 
       <div class="border-t border-border/30">
-        {@render sectionHeader('longterm', 'Long-term & thesis')}
+        {@render sectionHeader('longterm', 'Long-term details')}
         {#if openSections.longterm}
           <div class="pb-3">{@render ltCard(ticker, data, setup)}</div>
         {/if}
@@ -889,20 +908,23 @@
         <thead>
           <tr class="border-b border-border text-xs text-text-muted uppercase tracking-wider">
             <th class="w-8 px-2 py-3 hidden sm:table-cell"></th>
-            <th class="px-3 py-3 text-left cursor-pointer hover:text-text-secondary" onclick={() => handleSort('symbol')}>
+            <th class="px-2 xl:px-3 py-3 text-left cursor-pointer hover:text-text-secondary" onclick={() => handleSort('symbol')}>
               Ticker {sortBy === 'symbol' ? (sortDir === 'asc' ? '↑' : '↓') : ''}
             </th>
-            <th class="px-3 py-3 text-right cursor-pointer hover:text-text-secondary" onclick={() => handleSort('price')}>
+            <th class="px-2 xl:px-3 py-3 text-right cursor-pointer hover:text-text-secondary" onclick={() => handleSort('price')}>
               Price {sortBy === 'price' ? (sortDir === 'asc' ? '↑' : '↓') : ''}
             </th>
-            <th class="px-3 py-3 text-right cursor-pointer hover:text-text-secondary" onclick={() => handleSort('change')}>
+            <th class="px-2 xl:px-3 py-3 text-right cursor-pointer hover:text-text-secondary" onclick={() => handleSort('change')}>
               Change {sortBy === 'change' ? (sortDir === 'asc' ? '↑' : '↓') : ''}
             </th>
-            <th class="px-3 py-3 text-right cursor-pointer hover:text-text-secondary" onclick={() => handleSort('score')}>
+            <th class="px-2 xl:px-3 py-3 text-right cursor-pointer hover:text-text-secondary" onclick={() => handleSort('score')}>
               Score {sortBy === 'score' ? (sortDir === 'asc' ? '↑' : '↓') : ''}
             </th>
-            <th class="px-3 py-3 text-center hidden sm:table-cell cursor-default" use:tipAction={TIPS.setup}>Setup</th>
-            <th class="px-3 py-3 text-left hidden md:table-cell">Signals</th>
+            <th class="px-2 xl:px-3 py-3 text-center hidden sm:table-cell cursor-default" use:tipAction={TIPS.setup}>Setup</th>
+            <th class="px-2 xl:px-3 py-3 text-right hidden sm:table-cell cursor-pointer hover:text-text-secondary" use:tipAction={TIPS.ltQuality} onclick={() => handleSort('quality')}>
+              Quality {sortBy === 'quality' ? (sortDir === 'asc' ? '↑' : '↓') : ''}
+            </th>
+            <th class="px-2 xl:px-3 py-3 text-left hidden md:table-cell">Signals</th>
             <th class="w-10 px-2 py-3"></th>
           </tr>
         </thead>
@@ -927,20 +949,20 @@
               onclick={() => toggleTicker(ticker.symbol)}
             >
               <td class="px-2 py-3 text-text-muted cursor-grab hidden sm:table-cell">⠿</td>
-              <td class="px-3 py-3">
+              <td class="px-2 xl:px-3 py-3">
                 <div class="flex items-center gap-2">
                   <span class="font-mono font-semibold text-text-primary">{ticker.symbol}</span>
-                  <span class="hidden md:inline-flex items-center gap-2">{@render tickerChips(data, 'xs')}</span>
+                  <span class="hidden md:inline-flex flex-wrap items-center gap-x-2 gap-y-1">{@render tickerChips(data, 'xs')}</span>
                 </div>
                 <div class="text-xs text-text-secondary truncate max-w-[180px]">{ticker.sector || '—'}</div>
               </td>
-              <td class="px-3 py-3 text-right font-mono">
+              <td class="px-2 xl:px-3 py-3 text-right font-mono">
                 {formatPrice(quote?.c)}
               </td>
-              <td class="px-3 py-3 text-right font-mono {quote?.dp >= 0 ? 'text-bull-strong' : 'text-bear-strong'}">
+              <td class="px-2 xl:px-3 py-3 text-right font-mono {quote?.dp >= 0 ? 'text-bull-strong' : 'text-bear-strong'}">
                 {formatPct(quote?.dp)}
               </td>
-              <td class="px-3 py-3 text-right">
+              <td class="px-2 xl:px-3 py-3 text-right">
                 {#if score.score !== null}
                   {@const ss = scoreStyle(score.score)}
                   <div class="flex items-center justify-end gap-2 cursor-default" use:tipAction={() => ({ ...TIPS.score, current: { value: String(score.score), label: ss.label, color: ss.color } })}>
@@ -982,7 +1004,7 @@
                       {#if scoreZ != null}
                         <span class="text-[12px] font-mono text-text-muted hidden lg:inline" title="Score z-score vs 90-day history">z{scoreZ >= 0 ? '+' : ''}{scoreZ.toFixed(1)}</span>
                       {/if}
-                      <span class="text-xs text-text-muted hidden sm:inline">({score.factors}/{score.total})</span>
+                      <span class="text-xs text-text-muted hidden xl:inline">({score.factors}/{score.total})</span>
                     </div>
                   </div>
                   <div class="hidden sm:flex justify-end mt-1.5">{@render scoreBar(score, 'w-24')}</div>
@@ -990,12 +1012,13 @@
                   <span class="text-text-muted">—</span>
                 {/if}
               </td>
-              <td class="px-3 py-3 text-center hidden sm:table-cell">
+              <td class="px-2 xl:px-3 py-3 text-center hidden sm:table-cell">
                 <span class="inline-block px-2 py-0.5 rounded text-xs font-semibold whitespace-nowrap {badge.bg} {badge.text}">
                   {badge.label}
                 </span>
               </td>
-              <td class="px-3 py-3 hidden md:table-cell">
+              <td class="px-2 xl:px-3 py-3 text-right font-mono hidden sm:table-cell" style="color:{toneColor(qualityTone(data?.qualityScore?.total ?? null))}">{data?.qualityScore?.total ?? '—'}</td>
+              <td class="px-2 xl:px-3 py-3 hidden md:table-cell">
                 <div class="flex flex-wrap gap-1">{#if chips.length}{@render signalChipList(chips)}{:else}<span class="text-text-muted text-xs">—</span>{/if}</div>
               </td>
               <td class="px-2 py-3">
@@ -1010,7 +1033,7 @@
             <!-- Inline expansion: Checklist + Entry Panel -->
             {#if isSelected}
               <tr>
-                <td colspan="8" class="p-0">
+                <td colspan="9" class="p-0">
                   <div class="bg-surface-800 border-b border-border px-6 py-5 transition-all">
                     {@render expandedPanel(ticker, data, score, 'desktop')}
                   </div>

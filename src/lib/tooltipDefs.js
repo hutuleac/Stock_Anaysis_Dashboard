@@ -786,13 +786,13 @@ export const TIPS = {
     category: 'Long-Term',
     description: 'Combines two independent 0–100 scores — Timing (has the price pulled back and steadied?) and Quality (is this a good company?) — through a fixed lookup table. They are never averaged into one number, so a cheap junk stock can\'t look like a good company by having one great score cancel out a bad one.',
     levels: [
-      { range: 'ACCUMULATE',           label: 'Both strong',     color: C.green,  desc: 'Timing ≥70 (STRONG) and Quality ≥60. In our tests this did not beat the market, so treat it as context.' },
+      { range: 'QUALITY + TIMING',     label: 'Both strong',     color: C.white,  desc: 'Timing ≥70 (STRONG) and Quality ≥60. In our tests this did not beat the market, so treat it as context.' },
       { range: 'WATCHLIST',            label: 'Good co., early', color: C.amber,  desc: 'Quality is good but Timing is only 50–69 (WATCH).' },
-      { range: 'OVERSOLD_BUT_CAUTION', label: 'Value-trap risk', color: C.orange, desc: 'Timing ≥70 (deep drawdown/oversold) but Quality is below 60 or not checked yet — could be a falling knife, not a dip. Expand the row to fetch Quality.' },
+      { range: 'CHECK QUALITY',        label: 'Value-trap risk', color: C.orange, desc: 'Timing ≥70 (deep drawdown/oversold) but Quality is below 60 or not checked yet — could be a falling knife, not a dip. Expand the row to fetch Quality.' },
       { range: 'NEUTRAL',              label: 'Mixed',           color: C.dim,    desc: 'Timing 50–69 with weak/unknown quality — no clear edge either way.' },
       { range: 'WAIT',                 label: 'Not attractive',  color: C.muted,  desc: 'Timing below 50, whatever the quality.' },
     ],
-    why: 'Two overrides sit on top of the matrix: extreme market panic (Fear & Greed < 30) can lift a confirmed-quality WATCHLIST straight to ACCUMULATE; high-yield credit stress (spread > 5%) demotes ACCUMULATE back to caution, because a systemic credit event is not a stock-specific dip.',
+    why: 'Two overrides sit on top of the matrix: extreme market panic (Fear & Greed < 30) can lift a confirmed-quality WATCHLIST straight to QUALITY + TIMING; high-yield credit stress (spread > 5%) demotes it back to CHECK QUALITY, because a systemic credit event is not a stock-specific dip.',
   },
 
   ltTiming: {
@@ -816,12 +816,12 @@ export const TIPS = {
     category: 'Long-Term',
     description: 'Adds up 5 fundamental components (hover each chip below): Profit, Cash, Balance, Payout, Earnings. Needs at least 3 of the 5 to have usable data, or it reads "insufficient data". Fetched lazily — only after you expand this row (2 extra cached Finnhub calls: financials-reported + earnings history).',
     levels: [
-      { range: '≥ 75',   label: 'High',               color: C.green, desc: 'Profitable, cash-generative, low leverage — clears the ACCUMULATE quality gate with room to spare.' },
+      { range: '≥ 75',   label: 'High',               color: C.green, desc: 'Profitable, cash-generative, low leverage — clears the quality gate with room to spare.' },
       { range: '50–74',  label: 'Medium',             color: C.amber, desc: 'Decent fundamentals with some weak spots.' },
       { range: '< 50',   label: 'Low',                color: C.red,   desc: 'Weak fundamentals overall — below the ≥60 gate the Long-Term Setup requires for ACCUMULATE.' },
       { range: 'n/a',    label: 'Insufficient data',  color: C.muted, desc: 'Fewer than 3 of the 5 components had usable inputs (thin data coverage from Finnhub).' },
     ],
-    why: 'A stock can have a great Timing Score (deep drawdown) and a weak Quality Score at the same time — that combination is flagged OVERSOLD_BUT_CAUTION, never ACCUMULATE. Cheap does not mean good.',
+    why: 'A stock can have a great Timing Score (deep drawdown) and a weak Quality Score at the same time — that combination is flagged CHECK QUALITY, never QUALITY + TIMING. Cheap does not mean good.',
   },
 
   ltValuation: {
