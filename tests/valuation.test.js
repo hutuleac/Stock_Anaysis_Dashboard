@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { computePEG, trimValuationSeries, valuationVsHistory, valuationTone } from '../src/lib/valuation.js';
+import { computePEG, trimValuationSeries, valuationVsHistory } from '../src/lib/valuation.js';
 
 describe('computePEG', () => {
   it('returns null when inputs are missing or non-positive', () => {
@@ -56,10 +56,5 @@ describe('valuationVsHistory', () => {
   it('is null without history or a positive current multiple', () => {
     expect(valuationVsHistory({ peTTM: 30 }, null)).toBeNull();
     expect(valuationVsHistory({ peTTM: -4 }, history)).toBeNull();
-  });
-  it('tones cheap / normal / rich at ±15%', () => {
-    expect(valuationTone(-33)).toBe('good');
-    expect(valuationTone(5)).toBe('waiting');
-    expect(valuationTone(20)).toBe('caution');
   });
 });

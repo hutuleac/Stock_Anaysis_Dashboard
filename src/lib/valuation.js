@@ -64,6 +64,3 @@ export function valuationVsHistory(metric, history, years = 5) {
   const ps = versus(metric?.psTTM ?? null, history.ps, years);
   return pe || ps ? { pe, ps } : null;
 }
-
-// Display tone: ≥15% below its own median reads cheap, ≥15% above rich.
-export const valuationTone = (pct) => pct == null ? 'none' : pct <= -15 ? 'good' : pct >= 15 ? 'caution' : 'waiting';
