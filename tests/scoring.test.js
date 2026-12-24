@@ -351,10 +351,10 @@ describe('computeScore', () => {
 describe('getBadgeStyle', () => {
   it('returns correct labels', () => {
     expect(getBadgeStyle('STRONG_LONG').label).toBe('STRONG');
-    expect(getBadgeStyle('LEAN_LONG').label).toBe('LEAN LONG');
+    expect(getBadgeStyle('LEAN_LONG').label).toBe('GOOD');
     expect(getBadgeStyle('NEUTRAL').label).toBe('NEUTRAL');
-    expect(getBadgeStyle('LEAN_SHORT').label).toBe('LEAN SHORT');
-    expect(getBadgeStyle('STRONG_SHORT').label).toBe('STRONG SHORT');
+    expect(getBadgeStyle('LEAN_SHORT').label).toBe('WEAK');
+    expect(getBadgeStyle('STRONG_SHORT').label).toBe('VERY WEAK');
     expect(getBadgeStyle('BLOCKED').label).toBe('BLOCKED');
   });
 

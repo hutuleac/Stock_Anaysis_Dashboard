@@ -39,17 +39,17 @@ function buildReasons(status, timingScore, qualityScore) {
 
   switch (status) {
     case 'ACCUMULATE':
-      return [`Strong timing (${t}) + ${qLabel ?? 'confirmed'} quality (${q}) — accumulation zone`];
+      return [`Strong timing (${t}) + ${qLabel ?? 'confirmed'} quality (${q})`];
     case 'OVERSOLD_BUT_CAUTION':
       return qualityUnchecked || qLabel === 'INSUFFICIENT_DATA'
         ? [`Timing looks attractive but quality hasn't been checked yet — expand this ticker to fetch fundamentals`]
         : [`Deep drawdown/oversold but quality score ${q} is below the ≥60 gate — could be a value trap`];
     case 'WATCHLIST':
-      return [`Good quality (${q}), timing not yet ripe (${t}) — watch for a better entry`];
+      return [`Good quality (${q}), but timing is only partly there (${t})`];
     case 'NEUTRAL':
       return [`Timing and quality signals are mixed — no clear edge either way`];
     case 'WAIT':
-      return [`Timing score too low (${t ?? 'n/a'}) — not yet an attractive entry moment`];
+      return [`Timing score is low (${t ?? 'n/a'})`];
     case 'INSUFFICIENT_DATA':
       return [`Not enough data for either score yet — needs more price history and/or fundamentals`];
     default:

@@ -194,7 +194,7 @@
         q?.c ?? '',
         q?.dp ?? '',
         s.score ?? '',
-        s.badge,
+        getBadgeStyle(s.badge).label,
         s.technical ?? '',
         s.fundamental ?? '',
         s.sentiment ?? '',
@@ -822,7 +822,7 @@
               <span class="font-mono font-bold text-text-primary">{ticker.symbol}</span>
               <span class="text-[13px] text-text-secondary truncate">{ticker.sector || '—'}</span>
             </div>
-            <span class="inline-block px-2 py-0.5 rounded text-xs font-semibold shrink-0 {badge.bg} {badge.text}">{badge.label}</span>
+            <span class="inline-block px-2 py-0.5 rounded text-xs font-semibold shrink-0 whitespace-nowrap {badge.bg} {badge.text}">{badge.label}</span>
           </div>
 
           <!-- Row 1.5: signal chips first, then context chips — wrap under the ticker -->
@@ -901,7 +901,7 @@
             <th class="px-3 py-3 text-right cursor-pointer hover:text-text-secondary" onclick={() => handleSort('score')}>
               Score {sortBy === 'score' ? (sortDir === 'asc' ? '↑' : '↓') : ''}
             </th>
-            <th class="px-3 py-3 text-center hidden sm:table-cell cursor-default" use:tipAction={TIPS.setupBadge}>Setup</th>
+            <th class="px-3 py-3 text-center hidden sm:table-cell cursor-default" use:tipAction={TIPS.setup}>Setup</th>
             <th class="px-3 py-3 text-left hidden md:table-cell">Signals</th>
             <th class="w-10 px-2 py-3"></th>
           </tr>
@@ -991,7 +991,7 @@
                 {/if}
               </td>
               <td class="px-3 py-3 text-center hidden sm:table-cell">
-                <span class="inline-block px-2 py-0.5 rounded text-xs font-semibold {badge.bg} {badge.text}">
+                <span class="inline-block px-2 py-0.5 rounded text-xs font-semibold whitespace-nowrap {badge.bg} {badge.text}">
                   {badge.label}
                 </span>
               </td>

@@ -35,7 +35,7 @@
     >
       <div class="flex items-center gap-2">
         <span class="text-xs font-semibold text-text-muted uppercase tracking-wider cursor-default" use:tipAction={TIPS.setupRadar}>★ Setup Radar</span>
-        <span class="text-[12px] text-text-muted hidden sm:inline">early entries in great stocks</span>
+        <span class="text-[12px] text-text-muted hidden sm:inline">chart patterns in growing companies</span>
         {#if hits.length}
           <span class="text-[12px] bg-surface-600 text-text-primary px-1.5 py-0.5 rounded font-semibold">{hits.length}</span>
         {/if}
@@ -176,7 +176,7 @@
 
         {#if hits.length}
           {#if accumulation.length}
-            <div class="text-[12px] font-semibold text-text-muted uppercase tracking-wider mb-1.5">Early Accumulation · buy weakness before the wave</div>
+            <div class="text-[12px] font-semibold text-text-muted uppercase tracking-wider mb-1.5">Early Accumulation · weakness that may be ending</div>
             <div class="space-y-1.5">{#each accumulation as h}{@render row(h)}{/each}</div>
           {/if}
           {#if breakout.length}

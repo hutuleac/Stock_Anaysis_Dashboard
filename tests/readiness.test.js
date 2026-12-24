@@ -129,9 +129,9 @@ describe('reconcileVerdict', () => {
     expect(reconcileVerdict('STRONG_LONG', rows({ momentum: { readiness: 'SOON', inRadar: true } }))).toBeNull();
   });
 
-  it('long-term ACCUMULATE → quality on sale, regardless of badge', () => {
+  it('long-term ACCUMULATE → a neutral sentence, regardless of badge', () => {
     const v = reconcileVerdict('NEUTRAL', rows({ longTerm: { status: 'ACCUMULATE' } }));
-    expect(v).toEqual({ tone: 'good', text: 'Quality on sale — long-term entry window' });
+    expect(v).toEqual({ tone: 'neutral', text: 'Good company with strong timing, though timing has not beaten the market in our tests' });
   });
 
   it('otherwise null (header shows the badge alone)', () => {

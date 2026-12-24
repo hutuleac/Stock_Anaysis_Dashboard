@@ -39,7 +39,7 @@ export const TIPS = {
       { range: '> 0 growing',  label: 'Accelerating',  color: C.green,  desc: 'Histogram rising above zero — trend has fuel. Good time to stay long.' },
       { range: '> 0 fading',   label: 'Decelerating',  color: C.amber,  desc: 'Positive but shrinking — watch for imminent crossover and exit risk.' },
       { range: 'Bear cross',   label: 'Sell signal',   color: C.red,    desc: 'MACD just crossed below signal — momentum turned negative. Consider exit or hedge.' },
-      { range: '< 0',          label: 'Bearish',       color: C.red,    desc: 'Below zero — downside momentum in control. Avoid new longs.' },
+      { range: '< 0',          label: 'Bearish',       color: C.red,    desc: 'Below zero — downside momentum in control.' },
     ],
     why: 'Captures both trend direction and momentum velocity. Crossovers near zero are most reliable. MACD divergences (price up, MACD down) can signal reversals early.',
   },
@@ -459,7 +459,7 @@ export const TIPS = {
 
   pe: {
     title: 'P/E Ratio',
-    subtitle: 'Price-to-Earnings (Normalized TTM)',
+    subtitle: 'Price-to-earnings, last 12 months',
     category: 'Valuation',
     description: 'How much investors pay for each $1 of earnings. Lower P/E may indicate undervaluation; higher P/E implies strong growth expectations are priced in. Always compare to sector peers.',
     levels: [
@@ -501,19 +501,19 @@ export const TIPS = {
     why: 'Small caps move faster with more upside but also more fake-outs. Large caps have cleaner technicals due to institutional positioning and higher analyst scrutiny.',
   },
 
-  setupBadge: {
-    title: 'Setup Badge',
-    subtitle: 'Score-Based Verdict',
+  setup: {
+    title: 'Score label',
+    subtitle: 'The 0–100 score in one word',
     category: 'Composite',
-    description: 'A one-word verdict based on the composite score. Tells you at a glance whether a ticker is actionable right now.',
+    description: 'Fundamentals count for 55% of the score, the chart for 35% and news and sector for 10%. The label sums up how things look today. It is not advice to buy or sell.',
     levels: [
-      { range: 'BULL',    label: 'Bullish',     color: C.green,  desc: 'Score ≥ 70. Strong setup with broad signal alignment — high-conviction candidate.' },
-      { range: 'WATCH',   label: 'Watch',       color: C.amber,  desc: 'Score 55–70. Favorable but not fully confirmed — monitor for a catalyst or entry trigger.' },
-      { range: 'SPEC',    label: 'Speculative', color: C.orange, desc: 'Score 55+ with mixed signals. Higher risk — use smaller size if trading.' },
-      { range: 'WEAK',    label: 'Weak',        color: C.orange, desc: 'Score 30–55. More bearish than bullish signals. Avoid new longs.' },
-      { range: 'BEAR',    label: 'Bearish',     color: C.red,    desc: 'Score < 30. Broad signal weakness — high risk for longs, consider shorts.' },
+      { range: 'STRONG',    label: '72+',       color: C.green,  desc: 'Most signals are positive.' },
+      { range: 'GOOD',      label: '58–71',     color: C.amber,  desc: 'More positive than negative.' },
+      { range: 'NEUTRAL',   label: '42–57',     color: C.dim,    desc: 'Signals point both ways.' },
+      { range: 'WEAK',      label: '28–41',     color: C.orange, desc: 'More negative than positive.' },
+      { range: 'VERY WEAK', label: 'Below 28',  color: C.red,    desc: 'Most signals are negative.' },
     ],
-    why: 'A fast-scan signal for watchlist triage. Use it to shortlist candidates, not as a standalone trade trigger. Always review the pillar breakdown before acting.',
+    why: 'It helps you choose what to read first. Open the row to see where the points come from.',
   },
 
   topSetups: {
@@ -730,7 +730,7 @@ export const TIPS = {
     category: 'Market Context',
     description: 'The two worst-performing sector ETFs today. Stocks within lagging sectors face a dual headwind: broad market selling plus sector-specific distribution.',
     levels: [
-      { range: '< -1%',         label: 'Weak',     color: C.red,    desc: 'Sector actively sold. Avoid new longs here today — even great setups face strong headwinds.' },
+      { range: '< -1%',         label: 'Weak',     color: C.red,    desc: 'Sector actively sold.' },
       { range: '-0.3% to -1%',  label: 'Lagging',  color: C.orange, desc: 'Mild underperformance. Sector not in favor — wait for rotation to improve before entering.' },
     ],
     why: 'Even the best individual setup gets dragged down when its sector is under distribution. Check whether your watchlist tickers belong to today\'s lagging sectors before committing capital.',
@@ -742,9 +742,9 @@ export const TIPS = {
     category: 'Market Context',
     description: 'How many of your watchlist tickers are trading above their 50-day and 200-day EMAs, right now. A regime read on your specific watchlist as a group — not the broad market.',
     levels: [
-      { range: '≥ 70%', label: 'Bullish', color: C.green, desc: 'Broad strength across your watchlist — favorable backdrop for new longs.' },
+      { range: '≥ 70%', label: 'Bullish', color: C.green, desc: 'Broad strength across your watchlist.' },
       { range: '40–70%', label: 'Mixed',  color: C.dim,   desc: 'Split picture — some names participating, others lagging. Be selective.' },
-      { range: '< 40%',  label: 'Bearish', color: C.red,  desc: 'Most of your watchlist is below trend — a tough tape for new longs, whatever any single setup looks like.' },
+      { range: '< 40%',  label: 'Bearish', color: C.red,  desc: 'Most of your watchlist is below trend.' },
     ],
     why: 'A single ticker can look great in isolation while the group it belongs to is broadly breaking down (or vice versa). Breadth catches that — check it before sizing up on an individual setup.',
   },
@@ -784,13 +784,13 @@ export const TIPS = {
     title: 'Long-Term Setup',
     subtitle: 'Timing × Quality gate',
     category: 'Long-Term',
-    description: 'Combines two independent 0–100 scores — Timing (is now a good moment?) and Quality (is this a good company?) — through a fixed lookup table. They are never averaged into one number, so a cheap junk stock can\'t disguise itself as a real accumulation zone by having one great score cancel out a bad one.',
+    description: 'Combines two independent 0–100 scores — Timing (has the price pulled back and steadied?) and Quality (is this a good company?) — through a fixed lookup table. They are never averaged into one number, so a cheap junk stock can\'t look like a good company by having one great score cancel out a bad one.',
     levels: [
-      { range: 'ACCUMULATE',           label: 'Buy zone',        color: C.green,  desc: 'Timing ≥70 (STRONG) and Quality ≥60 — the moment and the company both check out.' },
-      { range: 'WATCHLIST',            label: 'Good co., early', color: C.amber,  desc: 'Quality is good but Timing is only 50–69 (WATCH) — wait for a deeper pullback before buying.' },
+      { range: 'ACCUMULATE',           label: 'Both strong',     color: C.green,  desc: 'Timing ≥70 (STRONG) and Quality ≥60. In our tests this did not beat the market, so treat it as context.' },
+      { range: 'WATCHLIST',            label: 'Good co., early', color: C.amber,  desc: 'Quality is good but Timing is only 50–69 (WATCH).' },
       { range: 'OVERSOLD_BUT_CAUTION', label: 'Value-trap risk', color: C.orange, desc: 'Timing ≥70 (deep drawdown/oversold) but Quality is below 60 or not checked yet — could be a falling knife, not a dip. Expand the row to fetch Quality.' },
       { range: 'NEUTRAL',              label: 'Mixed',           color: C.dim,    desc: 'Timing 50–69 with weak/unknown quality — no clear edge either way.' },
-      { range: 'WAIT',                 label: 'Not attractive',  color: C.muted,  desc: 'Timing below 50 — technically not yet an entry moment, regardless of quality.' },
+      { range: 'WAIT',                 label: 'Not attractive',  color: C.muted,  desc: 'Timing below 50, whatever the quality.' },
     ],
     why: 'Two overrides sit on top of the matrix: extreme market panic (Fear & Greed < 30) can lift a confirmed-quality WATCHLIST straight to ACCUMULATE; high-yield credit stress (spread > 5%) demotes ACCUMULATE back to caution, because a systemic credit event is not a stock-specific dip.',
   },
