@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { trailingPE } from '../src/lib/valuation.js';
 import { BADGE_BANDS, computeScore, generateThesis, getBadgeStyle } from '../src/lib/scoring.js';
 import { buildLongTermSetup } from '../src/lib/longTermSetup.js';
-import { reconcileVerdict } from '../src/lib/readiness.js';
+import { companySummary } from '../src/lib/companySummary.js';
 import { TIPS } from '../src/lib/tooltipDefs.js';
 
 describe('trailingPE', () => {
@@ -27,11 +27,10 @@ describe('wording', () => {
   const thesis = (c) => { const t = generateThesis({ quote: { data: { c, dp: 0 } }, metrics: { data: { metric: { '50DayMovingAverage': 162, '200DayMovingAverage': 189, '52WeekHigh': 243, '52WeekLow': 118, peTTM: 15 } } } }, { score: 76, spyPenaltyApplied: true }); return [...t.bulls, ...t.bears, ...t.warnings].join(' '); };
 
   it('never tells you to enter or stay out', () => {
-    const verdict = reconcileVerdict('STRONG_LONG', { longTerm: { status: 'ACCUMULATE' } });
+    const summary = companySummary({ quote: { data: { c: 141 } }, metrics: { data: { metric: { peTTM: 15, '52WeekHigh': 243 } } } });
     const reasons = [[80, 80], [55, 80], [20, 80], [80, 30], [55, 30]].flatMap(([t, q]) => buildLongTermSetup({ total: t }, { total: q, label: 'HIGH' }, { fearGreed: 50 }).reasons);
-    const all = [thesis(141), thesis(165), thesis(190), thesis(240), verdict.text, ...reasons].join(' ');
+    const all = [thesis(141), thesis(165), thesis(190), thesis(240), summary.headline, ...summary.rows.flatMap(r => [r.value, r.detail]), ...reasons].join(' ');
     expect(all).not.toMatch(/avoid|entry|entries|swing|new longs|accumulation zone/i);
-    expect(verdict.tone).toBe('neutral');
   });
   it('does not hold a new high against a stock, as the score does not', () => {
     expect(thesis(240)).not.toMatch(/limited upside/);

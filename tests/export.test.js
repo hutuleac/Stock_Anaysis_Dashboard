@@ -189,6 +189,6 @@ describe('prompts agree with the dashboard', () => {
   it('the ranking prompt gives long-term status the market context', () => {
     const data = makeData({ timingScore: { total: 60, label: 'WATCH' }, qualityScore: { total: 80, label: 'HIGH' } });
     expect(buildWatchlistPrompt([{ ticker: TICKER, data }], CTX)).toContain('LT WATCHLIST');
-    expect(buildWatchlistPrompt([{ ticker: TICKER, data }], { ...CTX, fearGreedValue: 20 })).toContain('LT ACCUMULATE');
+    expect(buildWatchlistPrompt([{ ticker: TICKER, data }], { ...CTX, fearGreedValue: 20 })).toContain('LT QUALITY + TIMING');
   });
 });

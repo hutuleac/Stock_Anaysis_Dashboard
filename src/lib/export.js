@@ -3,6 +3,7 @@
 // Pure logic, display-only: reads data already on the ticker object,
 // no API calls, nothing here feeds computeScore or the setup engines.
 import { computeScore, getBadgeStyle, getDaysToEarnings } from './scoring.js';
+import { statusLabel } from './longTermIndicators.js';
 import { computePEG, trailingPE, valuationVsHistory } from './valuation.js';
 import { pct52wRange } from './indicators.js';
 import { tickerSetups } from './radar.js';
@@ -83,7 +84,7 @@ export function buildStockSnapshot(ticker, d, marketCtx, scoreHistory = []) {
     `FUNDAMENTALS: P/E ${fmt(pe)} · PEG ${peg !== null ? Math.round(peg * 10) / 10 : NA} · EPS growth ${fmtSigned(eps)} · Rev growth ${fmtSigned(m.revenueGrowthTTMYoy)} · Net margin ${fmt(m.netProfitMarginTTM, '%')} · P/S ${fmt(m.psTTM)} · Div yield ${fmt(m.dividendYieldIndicatedAnnual, '%')}`,
     `REL. STRENGTH vs SPY: 1M ${fmtSigned(d?.rs?.rs1m)} · 3M ${fmtSigned(d?.rs?.rs3m)}`,
     `SMART MONEY: insider MSPR ${fmtSigned(sm?.mspr3m, '')} · analysts ${fmt(buyPct, '% buy')}${sm?.rec?.deteriorating === true ? ' (deteriorating)' : ''}`,
-    `LONG-TERM: ${lt?.status ?? NA} · quality ${fmt(qs?.total)}/100 (${qs?.label ?? NA}) · timing ${fmt(t?.total)}/100 (${t?.label ?? NA})${lt?.reasons?.[0] ? ` — ${lt.reasons[0]}` : ''}`,
+    `LONG-TERM: ${lt ? statusLabel(lt.status) : NA} · quality ${fmt(qs?.total)}/100 (${qs?.label ?? NA}) · timing ${fmt(t?.total)}/100 (${t?.label ?? NA})${lt?.reasons?.[0] ? ` — ${lt.reasons[0]}` : ''}`,
     `DIP SCORE: ${dipHit ? `${dipHit.score}/10 (${readinessLabel(dipHit.readiness)})` : 'none (no qualifying dip)'}`,
     `MARKET CONTEXT: vol proxy ${fmt(marketCtx?.vixPrice)} · Fear&Greed ${fg !== null ? `${fg} (${fgZone(fg)})` : NA} · ${marketCtx?.spyDowntrend === true ? 'SPY downtrend' : marketCtx?.spyDowntrend === false ? 'SPY uptrend' : `SPY trend ${NA}`}`,
     `EARNINGS: ${days !== null ? `in ${days} days` : NA}`,
@@ -116,7 +117,7 @@ export function buildWatchlistLine(ticker, d, marketCtx) {
   const lt = d ? buildLongTermSetup(d.timingScore ?? null, d.qualityScore ?? null, { fearGreed: num(marketCtx?.fearGreedValue), creditStress: marketCtx?.macro?.creditStress ?? null }) : null;
   const setups = d ? tickerSetups(ticker.symbol, d) : null;
   const su = (key) => d?.setups?.[key] ? `${fmt(setups[key].score)}/10 ${readinessLabel(setups[key].readiness)}` : NA;
-  return `${ticker.symbol}${ticker.sector ? ` (${ticker.sector})` : ''}: ${num(q.c) !== null ? `$${q.c}` : NA} · score ${fmt(s.score)} ${s.badge ?? ''} · LT ${lt?.status ?? NA} Q${fmt(d?.qualityScore?.total)} T${fmt(d?.timingScore?.total)} · PEG ${peg !== null ? Math.round(peg * 10) / 10 : NA} · rev ${fmtSigned(m.revenueGrowthTTMYoy)} · RS3m ${fmtSigned(d?.rs?.rs3m)} · pullback ${su('pullback')} · momentum ${su('momentum')}`;
+  return `${ticker.symbol}${ticker.sector ? ` (${ticker.sector})` : ''}: ${num(q.c) !== null ? `$${q.c}` : NA} · score ${fmt(s.score)} ${s.badge ? getBadgeStyle(s.badge).label : ''} · LT ${lt ? statusLabel(lt.status) : NA} Q${fmt(d?.qualityScore?.total)} T${fmt(d?.timingScore?.total)} · PEG ${peg !== null ? Math.round(peg * 10) / 10 : NA} · rev ${fmtSigned(m.revenueGrowthTTMYoy)} · RS3m ${fmtSigned(d?.rs?.rs3m)} · pullback ${su('pullback')} · momentum ${su('momentum')}`;
 }
 
 export const WATCHLIST_TEMPLATE = `You are my portfolio strategist. Below is my whole watchlist from my dashboard, taken {{DATE}}, one line per stock.

@@ -72,7 +72,7 @@ Available gstack skills:
 
 ---
 
-# Project State — Stock Analysis Dashboard v0.34
+# Project State — Stock Analysis Dashboard v0.35
 
 ## What this is
 
@@ -106,6 +106,7 @@ src/lib/
   export.js           — AI export: buildStockSnapshot() + buildPrompt() + DEFAULT_TEMPLATES presets
   candles.js          — tdValuesToCandles(vals): TD → synthetic-candle mapping, shared by all 4 App.svelte call sites
   chartAnchors.js     — AVWAP / POC / Fib / FVG chart anchors (MIN_BARS 30)
+  companySummary.js   — opened row's summary: headline + Quality / Valuation / Growth / Main risk (pure)
   companyChanges.js   — Today strip, first line: updateLog / groupChanges (new report, Quality gate, profit/revenue turning)
   highlights.js       — Today strip, second line: chart-setup digest
   timingScore.js      — Long-Term Timing Score (0–100): drawdown/oversold/reversal/consolidation/volume/market ctx
@@ -146,7 +147,7 @@ src/lib/
     etflist.svelte.js       — UCITS ETF catalog (+US proxy mapping) + proxy candle data
     prompts.svelte.js       — AI prompt templates (localStorage, seeded from DEFAULT_TEMPLATES)
     tooltip.svelte.js
-tests/                — 33 files, 629 tests (~1s). One test file per lib module, same basename.
+tests/                — 34 files, 635 tests (~1s). One test file per lib module, same basename.
 ```
 
 ## Scoring engine (scoring.js)
@@ -281,7 +282,7 @@ Three-slice framework for long-horizon accumulation, all display-only:
 One colour ramp across the whole card so a colour means the same thing on every element — status badge, Timing/Quality totals, all 8 component rows, the verdict line, and the scan-panel rows. Display-only, zero new math.
 
 - **`TONE`** (now in `tone.js`, shared with every readiness badge) is the single source: `good` #22c55e (working for you) · `partial` #f59e0b (partly there) · `caution` #f97316 (timing is there, quality gate is not) · `waiting` #94a3b8 (not contributing yet — what you're waiting on) · `none` #6b7280 (no data). A real **0 is `waiting`, a null is `none`** — a zero is information, a missing input is not. Both components render the tint via `chipStyle()` / `statusStyle()`, which return inline `color:…;background:…` strings, not Tailwind classes, so the ramp can't drift between the two panels.
-- **`statusTone`** gives ACCUMULATE / WATCHLIST / OVERSOLD_BUT_CAUTION three different colours. They used to share one purple `uncertain`, which hid the most important distinction in the matrix: a good name waiting on timing vs a cheap name that failed the quality gate.
+- **`statusTone`** gives ACCUMULATE (neutral) / WATCHLIST (amber) / OVERSOLD_BUT_CAUTION (orange) three different colours. They used to share one purple `uncertain`, which hid the most important distinction in the matrix: a good name waiting on timing vs a cheap name that failed the quality gate.
 - **Totals use the gate bands, not the fill ratio** (`timingTone` / `qualityTone`): 70 is the timing gate, 60 the quality gate, so a 62 quality reads `partial`, not `waiting`. These mirror `timingBand`/`qualityBand` in `longTermSetup.js` — if those thresholds move, move these.
 - **`timingHint` / `qualityHint`** render "8 pts to watchlist timing (50+)" next to a total, so a bare 42 reads as a distance to the next band. Null at the top band.
 - **Card layout (read top-down, no cross-referencing):** status badge + `reasons[0]` verdict sentence once at the top → Timing | Quality side by side (`lg:grid-cols-2`, stacked on phones) → "Why this score" + trade window | Revenue (5y) (same 2-col grid; full width when no revenue data). Each section is a total + band hint, then **one row per component**: label · fill bar · `score/max` · `+gap left`, with the reading behind it on an indented second line. Rows come from `timingRows` / `qualityRows` (longTermIndicators.js) sorted by gap, biggest first — the top row *is* what the entry is waiting on, so there's no separate "waiting on" line, no free-floating signals list and no colour legend. Null components sink to the bottom.
@@ -289,16 +290,19 @@ One colour ramp across the whole card so a colour means the same thing on every 
 
 ## Deep-dive expanded row (WatchlistTable.svelte, v0.26)
 
-The expanded row is the primary surface. Desktop order: **verdict sentence → chart → Entry & Risk | Setups (side by side) → indicators → Long-Term & thesis card (`ltCard` snippet) → AI export**. Mobile: verdict sentence + setup rows, then collapsible Chart / Entry & Risk (open) and Indicators / Long-term & thesis (closed).
+The expanded row is the primary surface. Desktop order (v0.35): **summary → chart → Entry & Risk | Setups (side by side) → Indicators (closed) → Long-term details (`ltCard`, closed) → AI export**. Mobile: the same order, with Chart and Entry & Risk also collapsible (open). The open/closed state is shared across stocks for the session.
 
-- **Verdict sentence**: only the `reconcileVerdict(badge, rows)` sentence, shown when the short-term score and a setup disagree. Only setups the radar surfaces (`inRadar`) count, so the sentence never cites a setup the panel hides. Badge + score + bar live once, in the row above — don't repeat them in the expanded panel.
+- **Summary** (`companySummary.js`, `summaryCard` snippet): headline + four rows, from data already loaded. `mainRisk` picks the first that applies: losing money, revenue shrinking, EPS down > 10%, quality < 60, P/E ≥ 50% above own median, price > 10% below EMA200. It describes, never advises.
+- **`statusLabel`** (longTermIndicators.js) is the only way to print a long-term status: ACCUMULATE → "QUALITY + TIMING" (neutral tone, never green), OVERSOLD_BUT_CAUTION → "CHECK QUALITY".
+
+- **Verdict sentence**: `reconcileVerdict(badge, rows)`, one line under the summary, shown only when the short-term score and a chart setup need reconciling. Only setups the radar surfaces (`inRadar`) count. Badge + score + bar live once, in the row above.
 - **Setup rows** come from `tickerSetups(symbol, data, dipCtx)` (radar.js): same AVWAP/POC nudge and gates as `computeRadar`, dip row straight from `computeDipRadar`. **Never derive a row's readiness from `data.setups` directly** — that is how the row and the radar contradicted each other.
 - **`BADGE_BANDS`** (scoring.js) is the one source for badge, row score colour, the bar's band tints and `TIPS.score` ranges. The row colour used 70/30 while the badge used 72/28 before.
 - FundamentalsBar takes `defaultView` — the active setup's playbook (`trend` for a breakout, `pullback` otherwise, `all` when none).
 - **Colour only verdicts**: neutral facts (Mkt Cap, Div Yield, EMA values, un-thresholded metrics) are `text-secondary`; ADX is green only on the Trend tab; below-EMA is neutral on the Pullback tab; lagging RS in an ACCUMULATION radar row is `waiting`, not red.
 - Stale quotes are flagged once in the header (`⚠ Quotes 12 min old`), not per row.
 
-**Table-first (v0.26):** Setup Radar / Dip Hunter / Long-Term panels are closed behind `ScanSummary` (`Setups 1 Forming · Dips 0 · Long-term 0 ready of 13`). Clicking an item opens that panel (App `openScan`, bound via function bindings to each panel's `collapsed`) and filters the watchlist (`tableFilter` → `WatchlistTable filterSymbols`); clicking again, the panel header, or "clear filter" closes both. The table's **Signals** column (and the mobile card's chip row) is `signalChips(rows, ltSetup)` from readiness.js — only radar-surfaced setups, no WAIT chips. On phones Market Context starts collapsed and the Today strip is one scrollable line: acceptance is the first watchlist card above the fold at 402×874 and 1440×900.
+**Table-first (v0.26):** Setup Radar / Dip Hunter / Long-Term panels are closed behind `ScanSummary` (`Setups 1 Forming · Dips 0 · Long-term 0 of 13 quality + timing`). Clicking an item opens that panel (App `openScan`, bound via function bindings to each panel's `collapsed`) and filters the watchlist (`tableFilter` → `WatchlistTable filterSymbols`); clicking again, the panel header, or "clear filter" closes both. The table's **Signals** column (and the mobile card's chip row) is `signalChips(rows, ltSetup)` from readiness.js — only radar-surfaced setups, no WAIT chips. On phones Market Context starts collapsed and the Today strip is one scrollable line: acceptance is the first watchlist card above the fold at 402×874 and 1440×900.
 
 ## Two-view playbooks (FundamentalsBar.svelte)
 
@@ -365,7 +369,7 @@ Shown when no API key is set. It used to be static quote/metric literals only, w
 ```bash
 npm install
 npm run dev       # http://localhost:5173
-npm test          # 629 unit tests, ~1s
+npm test          # 635 unit tests, ~1s
 npm run build     # production build → dist/
 npx vite preview --base /Stock_Anaysis_Dashboard/   # prod preview (snapshot path is prod-only); without --base the JS 404s — vite.config sets base for `build` only
 ```

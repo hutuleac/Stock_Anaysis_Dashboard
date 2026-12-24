@@ -2,7 +2,7 @@
   import { hasTDApiKey } from '../api/twelvedata.svelte.js';
   import { getTickers, getTickerData, selectTicker } from '../stores/watchlist.svelte.js';
   import { buildLongTermSetup } from '../longTermSetup.js';
-  import { timingChips, chipStyle, statusStyle, timingTone, qualityTone, timingHint } from '../longTermIndicators.js';
+  import { timingChips, chipStyle, statusLabel, statusStyle, timingTone, qualityTone, timingHint } from '../longTermIndicators.js';
   import { toneColor } from '../tone.js';
 
   let { marketContextData = null, collapsed = $bindable(false) } = $props();
@@ -28,10 +28,6 @@
   const readyCount = $derived(rows.filter(r => r.setup.status === 'ACCUMULATE').length);
   let showAll = $state(false);
 
-  function statusLabel(status) {
-    if (status === 'OVERSOLD_BUT_CAUTION') return 'CHECK QUALITY';
-    return status;
-  }
 </script>
 
 {#if getTickers().length}
@@ -44,7 +40,7 @@
         <span class="text-xs font-semibold text-text-muted uppercase tracking-wider cursor-default">▼ Long-Term Setup</span>
         <span class="text-[13px] text-text-muted hidden sm:inline">is this a good moment to start buying a quality name?</span>
         {#if readyCount}
-          <span class="text-[12px] bg-bull-strong/20 text-bull-strong px-1.5 py-0.5 rounded font-semibold">{readyCount}</span>
+          <span class="text-[12px] bg-surface-600 text-text-primary px-1.5 py-0.5 rounded font-semibold">{readyCount}</span>
         {/if}
       </div>
       <span class="text-text-muted text-xs">{collapsed ? '▸' : '▾'}</span>
@@ -59,7 +55,7 @@
         {:else}
           <div class="space-y-1.5">
             {#if !showAll && !primaryRows.length}
-              <p class="text-xs text-text-muted">None ready — {rows.length} ticker{rows.length === 1 ? '' : 's'} waiting on timing or quality.</p>
+              <p class="text-xs text-text-muted">None of {rows.length} has both quality and timing right now.</p>
             {/if}
             {#each (showAll ? rows : primaryRows) as row (row.symbol)}
               <button

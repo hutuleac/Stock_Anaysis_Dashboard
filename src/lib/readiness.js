@@ -59,22 +59,19 @@ export function rankGaps(components, limit = 3) {
 // The row badge is a short-term score; the setups are forward-looking. They can
 // legitimately disagree (WEAK today, Pullback SOON in the radar) — this
 // names the disagreement in one sentence instead of leaving two contradicting
-// labels side by side. `rows` is radar.js's tickerSetups() + the long-term
-// status; only setups the radar actually surfaces (inRadar) count.
+// labels side by side. `rows` is radar.js's tickerSetups();
+// only setups the radar actually surfaces (inRadar) count.
 const BEARISH = new Set(['LEAN_SHORT', 'STRONG_SHORT']);
 const BULLISH = new Set(['LEAN_LONG', 'STRONG_LONG']);
 
 export function reconcileVerdict(badge, rows) {
   if (!rows) return null;
-  const { pullback, momentum, longTerm } = rows;
+  const { pullback, momentum } = rows;
   if (BEARISH.has(badge) && pullback?.inRadar && (pullback.readiness === 'SOON' || pullback.readiness === 'ACT')) {
     return { tone: 'waiting', text: 'Weak now, with a pullback setup on the weekly chart' };
   }
   if (BULLISH.has(badge) && momentum?.inRadar && momentum.readiness === 'ACT') {
     return { tone: 'neutral', text: 'Strong score, with a confirmed breakout on the weekly chart' };
-  }
-  if (longTerm?.status === 'ACCUMULATE') {
-    return { tone: 'neutral', text: 'Good company with strong timing, though timing has not beaten the market in our tests' };
   }
   return null;
 }

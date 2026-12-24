@@ -2,6 +2,14 @@
 
 All notable changes to the Stock Analysis Dashboard. Newest first. The version badge in the app header is read from `package.json`: the minor number moves for each feature round, and patch releases don't change the badge.
 
+## v0.35 (2026-12-24): the short answer first
+
+- **An opened stock starts with a summary**: one sentence, then quality, valuation, growth and the main risk. Business problems (losses, falling revenue or profit) come before price ones. When nothing stands out, it says so.
+- **Indicators and Long-term details are closed by default** on desktop too; one click opens them, and they stay open for the next stock.
+- **New Quality column** in the table, sortable. Companies not checked yet go last.
+- **"ACCUMULATE" is now "QUALITY + TIMING"**, in a neutral colour. It means both scores pass; in our tests that did not beat the market. The Long-term scan and the AI prompts use the same words.
+- Scores and API calls are unchanged.
+
 ## v0.34.3 (2026-12-24): the right P/E, and no more mixed messages
 
 - **P/E now covers the last 12 months everywhere.** It used to show the last fiscal year while the growth next to it covered 12 months, so the same panel could show two different P/Es. This also feeds PEG and the score, so a few scores move slightly.

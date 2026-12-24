@@ -57,17 +57,22 @@ export const chipColor = (score, max) => toneColor(chipTone(score, max));
 // row is scannable without reading each number.
 export const chipStyle = (score, max) => toneStyle(chipTone(score, max));
 
-// Status → tone. ACCUMULATE is the only "act" state; WATCHLIST is a good name
+// Status → tone. ACCUMULATE means both gates pass; it showed no edge in the
+// backtest, so it is neutral, never green; WATCHLIST is a good name
 // waiting on timing; OVERSOLD_BUT_CAUTION is the opposite (timing is there, the
 // quality gate is not) and gets its own colour so the two are never confused.
 const STATUS_TONE = {
-  ACCUMULATE: 'good',
+  ACCUMULATE: 'neutral',
   WATCHLIST: 'partial',
   OVERSOLD_BUT_CAUTION: 'caution',
   NEUTRAL: 'waiting',
   WAIT: 'waiting',
   INSUFFICIENT_DATA: 'none',
 };
+
+// The words on screen; the internal ids must not be printed.
+const STATUS_LABEL = { ACCUMULATE: 'QUALITY + TIMING', OVERSOLD_BUT_CAUTION: 'CHECK QUALITY', INSUFFICIENT_DATA: 'NO DATA' };
+export const statusLabel = (status) => STATUS_LABEL[status] ?? status;
 
 export const statusTone = (status) => STATUS_TONE[status] ?? 'none';
 export const statusColor = (status) => toneColor(statusTone(status));
