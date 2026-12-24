@@ -72,7 +72,7 @@ Available gstack skills:
 
 ---
 
-# Project State — Stock Analysis Dashboard v0.33
+# Project State — Stock Analysis Dashboard v0.34
 
 ## What this is
 
@@ -106,7 +106,8 @@ src/lib/
   export.js           — AI export: buildStockSnapshot() + buildPrompt() + DEFAULT_TEMPLATES presets
   candles.js          — tdValuesToCandles(vals): TD → synthetic-candle mapping, shared by all 4 App.svelte call sites
   chartAnchors.js     — AVWAP / POC / Fib / FVG chart anchors (MIN_BARS 30)
-  highlights.js       — Today strip: cheapQuality (quality on sale) + setup digest + notification diff
+  companyChanges.js   — Today strip, first line: updateLog / groupChanges (new report, Quality gate, profit/revenue turning)
+  highlights.js       — Today strip, second line: chart-setup digest
   timingScore.js      — Long-Term Timing Score (0–100): drawdown/oversold/reversal/consolidation/volume/market ctx
   technicalPatterns.js — pattern primitives for timingScore (consolidation, capitulation, EMA reclaim, BB width %ile…)
   qualityScore.js     — Quality Score (0–100) from Finnhub metrics + financials-reported + earnings history
@@ -136,7 +137,7 @@ src/lib/
     SetupRadar.svelte       — Setup Radar panel (radar.js)
     LongTermScanPanel.svelte — Long-Term Setup watchlist scan (longTermSetup.js)
     EtfDashboard.svelte     — UCITS ETF table (Stocks|ETFs header toggle) + catalog search add bar
-    HighlightsStrip.svelte  — "Today": good companies below their usual price, then chart setups (closed) + in-browser notifications
+    HighlightsStrip.svelte  — "Today": what changed in your companies, then chart setups (closed) + in-browser notifications
     ScanSummary.svelte      — one-line "Scans" summary; opens one scan panel + filters the watchlist to its tickers
     SettingsPanel.svelte    — API keys, AI prompts, notification toggle
     TooltipOverlay.svelte
@@ -145,7 +146,7 @@ src/lib/
     etflist.svelte.js       — UCITS ETF catalog (+US proxy mapping) + proxy candle data
     prompts.svelte.js       — AI prompt templates (localStorage, seeded from DEFAULT_TEMPLATES)
     tooltip.svelte.js
-tests/                — 31 files, 621 tests (~1s). One test file per lib module, same basename.
+tests/                — 32 files, 621 tests (~1s). One test file per lib module, same basename.
 ```
 
 ## Scoring engine (scoring.js)
@@ -230,7 +231,7 @@ Entry point `computeEtfSignals(list, spyCloses)` — per proxy `{ price, rs, gro
 
 Display-only (does not feed `computeScore`). Catalog in `etflist.svelte.js`, localStorage key `etfList`, user-editable (add needs UCITS ticker + US proxy). Proxy candles fetched in `handleRefresh` per unique proxy (SPY/QQQ usually cache hits) and hydrated on startup from `td_ts_1day_<proxy>_1day_250`.
 
-Each proxy also carries display-only `indicators { trendState, wRsi, rangePos52w, roc13w }` feeding `generateEtfThesis()` in the expanded row. The add panel searches a curated ~55-fund UCITS catalog (`etfCatalog.js`). `highlights.js` feeds the Today strip (`HighlightsStrip.svelte`): `cheapQuality(list)` = Quality ≥ `QUALITY_GATE`, P/E ≤ −15% vs its own 5y median, P/S not ≥ +15% (missing P/S is allowed; < 12 quarters is flagged and sorted last), then `computeHighlights` = the SOON/ACT setups, dips and ETF rows, closed by default. Long-Term statuses are not in the strip. `computeNotifications` (opt-in `notifyEnabled`, localStorage `notifyCheapSeen`) fires when a name enters the cheap-quality list, and again only after its P/E recovered above −10%. **Tested Dec 2026 (`npm run backtest:quality`): the rule does not beat the group average at 6 or 12 months, so never present it as an edge.**
+Each proxy also carries display-only `indicators { trendState, wRsi, rangePos52w, roc13w }` feeding `generateEtfThesis()` in the expanded row. The add panel searches a curated ~55-fund UCITS catalog (`etfCatalog.js`). The Today strip (`HighlightsStrip.svelte`) has two lines. **What changed** (`companyChanges.js`): `updateLog(log, list, now)` compares each company with the last visit and logs a new report (earnings-history year+quarter, only forwards), Quality crossing 60 with a ±2 margin (skipped when a component is missing), and `epsGrowthQuarterlyYoy` / `revenueGrowthQuarterlyYoy` changing sign. The first reading is the baseline, never news; events live 21 days. State is per browser in localStorage `companyLog` (kept by "Clear cache"), written only when App passes `ready` (not demo, not mid-refresh). Opt-in notifications fire on the fresh events. **Chart setups**: `computeHighlights` = the SOON/ACT setups, dips and ETF rows, closed by default. The v0.33 "good companies below their usual price" list was removed after `npm run backtest:quality` showed no edge; don't bring it back.
 
 **Published snapshots (deploy.yml + scripts/snapshot.mjs):** the reliable clock is an **external pinger** (cron-job.org, set up by Peter outside the repo, README has the settings) calling `workflow_dispatch` with `mode=auto` every 20 min, 09:30–16:50 ET weekdays. The workflow's own crons (`17,47 13-21 * * 1-5`, every 30 min across the session in EDT and EST) are **backup only**: GitHub starts them 3–18 h late or drops them (none ran during market hours Dec 7–9 2026). The `gate` classifies scheduled and `auto` runs by the New York time they actually start: weekday 09:30–16:25 → `open` (intraday, ~40 Finnhub calls, 0 TD), anything else → `close`. A timed close (`SNAPSHOT_TIMED=true`: cron or `auto`) in a session that already has one becomes `reuse` (16:25 → 16:25 ET session day); a manual dispatch with the default `mode=close` always refetches. Skipping runs lost whole days twice (Oct 19–Nov 7, Dec 1–3 2026) while reporting green — **never add a skip to the gate again**. `deploy-pages` runs after a wait and retries once: it can fail to find the just-uploaded artifact. `snapshot.mjs` throws when no quote came back this run, so a dead key fails the job (red run, live site untouched) instead of publishing old prices under a fresh `generatedAt`. GitHub disables scheduled workflows in public repos after 60 days without a push; the header's ⚠ age label is how that would show. `snapshot.mjs` loads the **real** `finnhub.svelte.js` / `twelvedata.svelte.js` through Vite `ssrLoadModule` against an in-memory localStorage, runs the same fetches the app does for `watchlist.json` + ETF proxies + SPY, and publishes the resulting `fh_*` / `td_*` cache entries as `snapshot.json` (it aborts if a key string would leak). `close` = a fresh run; `open` = start from the live snapshot so only expired entries refetch (quotes, F&G, BTC); push deploys `reuse` the live file and make zero calls. `scripts/fetch-macro.mjs` → `macro.json` runs on every deploy. Secrets: `FINNHUB_API_KEY`, `TWELVEDATA_API_KEY`, `FRED_API_KEY`. Deploys queue (`cancel-in-progress: false`) so a push never kills a snapshot run.
 

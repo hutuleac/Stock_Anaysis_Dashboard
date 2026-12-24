@@ -58,10 +58,10 @@ describe('edgar', () => {
 describe('quality backtest', () => {
   it('sorts a stock into the rules the app uses', () => {
     const hist = Array.from({ length: 16 }, (_, i) => ({ period: next('2016-03-31', i * 91), v: 20 }));
-    const s = { symbol: 'X', quality: 60, metric: { peTTM: 17, psTTM: null, epsGrowthTTMYoy: 17 }, valuationHistory: { pe: hist, ps: [] }, timing: 70 };
-    expect(rulesFor(s)).toEqual(expect.arrayContaining(['Quality 60+', 'P/E 15%+ below own median', 'PEG 1 or less', 'Today list', 'ACCUMULATE (Timing 70+, Quality 60+)']));
+    const s = { quality: 60, metric: { peTTM: 17, psTTM: null, epsGrowthTTMYoy: 17 }, valuationHistory: { pe: hist, ps: [] }, timing: 70 };
+    expect(rulesFor(s)).toEqual(expect.arrayContaining(['Quality 60+', 'P/E 15%+ below own median', 'PEG 1 or less', 'Cheap quality', 'ACCUMULATE (Timing 70+, Quality 60+)']));
     expect(rulesFor({ ...s, quality: 59 })).toEqual(expect.arrayContaining(['Quality under 60', 'Timing 70+, Quality under 60']));
-    expect(rulesFor({ ...s, quality: 59 })).not.toContain('Today list');
+    expect(rulesFor({ ...s, quality: 59 })).not.toContain('Cheap quality');
   });
 
   it('the shuffle test spots stocks that keep winning, not a random pick', () => {

@@ -229,7 +229,7 @@
       <div class="flex items-center justify-between gap-4">
         <div>
           <p class="text-sm text-text-primary">Browser notifications</p>
-          <p class="text-xs text-text-muted">When a good company drops below its usual price — fires only while a dashboard tab is open.</p>
+          <p class="text-xs text-text-muted">When something changes in a company on your list (new report, Quality, profit, revenue) — fires only while a dashboard tab is open.</p>
         </div>
         <button
           class="text-xs px-3 py-1.5 rounded-lg shrink-0 {notifyEnabled ? 'bg-bull-strong/20 text-bull-strong' : 'bg-surface-600 text-text-secondary'}"
@@ -288,8 +288,8 @@
         <button
           class="px-3 py-1.5 text-xs bg-surface-700 hover:bg-surface-600 text-text-secondary hover:text-danger rounded transition-colors border border-border"
           onclick={() => {
-            const keep = ['watchlist', 'watchlist_defaults', 'finnhub_api_key', 'twelvedata_api_key', 'fred_api_key', 'lastRefreshed'];
-            // Preserve per-ticker notes and score velocity history
+            const keep = ['watchlist', 'watchlist_defaults', 'finnhub_api_key', 'twelvedata_api_key', 'fred_api_key', 'lastRefreshed', 'companyLog'];
+            // Preserve per-ticker notes, score velocity history and the log of company changes
             for (let i = 0; i < localStorage.length; i++) {
               const k = localStorage.key(i);
               if (k?.startsWith('note_') || k?.startsWith('sv_')) keep.push(k);
