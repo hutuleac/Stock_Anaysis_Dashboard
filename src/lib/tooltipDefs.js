@@ -669,7 +669,7 @@ export const TIPS = {
     subtitle: 'A list to study, not to buy automatically',
     category: 'Long term',
     description: 'Quality Score of at least 60 and a P/E at least 15% below its own 5-year median. Left out when P/S says the opposite (15% or more above its median).',
-    why: 'Fits a months-to-years horizon better than chart setups, but it is not tested yet either. A low P/E can also mean the market expects lower profits.'
+    why: 'In a 10-year test on company filings, these names did not beat the average large US company, so treat the list as a starting point for research. A low P/E can also mean the market expects lower profits.'
   },
 
   radarRsRank: {

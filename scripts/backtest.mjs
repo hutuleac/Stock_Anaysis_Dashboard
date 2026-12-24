@@ -25,19 +25,19 @@ import { tickerSetups } from '../src/lib/radar.js';
 import { computeSetupSignals } from '../src/lib/signals.js';
 import { computeTimingScore } from '../src/lib/timingScore.js';
 
-const DIR = new URL('../.backtest.local/', import.meta.url);
+export const DIR = new URL('../.backtest.local/', import.meta.url);
 const BARS = 3000; // ~12 years: 10 to test plus the warm-up window
 const HORIZONS = [21, 63, 126]; // 1, 3, 6 months of trading days
 const LEVERAGED = new Set(['SOXL', 'TQQQ']);
 
 // Control group picked without hindsight: the Dow 30 as it stood in January 2016
 // (UTX trades as RTX; DD left out, its merger and splits broke the series).
-const DOW_2016 = ['AAPL', 'AXP', 'BA', 'CAT', 'CSCO', 'CVX', 'DIS', 'GE', 'GS', 'HD', 'IBM', 'INTC', 'JNJ', 'JPM', 'KO',
+export const DOW_2016 = ['AAPL', 'AXP', 'BA', 'CAT', 'CSCO', 'CVX', 'DIS', 'GE', 'GS', 'HD', 'IBM', 'INTC', 'JNJ', 'JPM', 'KO',
   'MCD', 'MMM', 'MRK', 'MSFT', 'NKE', 'PFE', 'PG', 'RTX', 'TRV', 'UNH', 'V', 'VZ', 'WMT', 'XOM'];
-const WATCHLIST = HARDCODED_DEFAULTS.map(t => t.symbol);
+export const WATCHLIST = HARDCODED_DEFAULTS.map(t => t.symbol);
 const PROXIES = [...new Set(HARDCODED_ETFS.map(e => e.proxy))];
 
-const mean = (a) => a.reduce((s, v) => s + v, 0) / a.length;
+export const mean = (a) => a.reduce((s, v) => s + v, 0) / a.length;
 export const median = (a) => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 
 export function sliceTo(c, i, bars = TD_DAILY_BARS) {
@@ -73,19 +73,19 @@ export function shiftTest(grid, events, weeks, runs = 2000, rand = mulberry(1)) 
   return { real, p: (above + 1) / (n + 1) };
 }
 
-function mulberry(a) {
+export function mulberry(a) {
   return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 
-async function download(symbols, key) {
-  mkdirSync(DIR, { recursive: true });
-  const missing = symbols.filter(s => !existsSync(new URL(`${s}.json`, DIR)));
+export async function download(symbols, key, dir = DIR, bars = BARS) {
+  mkdirSync(dir, { recursive: true });
+  const missing = symbols.filter(s => !existsSync(new URL(`${s}.json`, dir)));
   for (const [n, s] of missing.entries()) {
     if (n) await new Promise(r => setTimeout(r, 7700)); // 8 calls a minute
     for (let attempt = 0; ; attempt++) {
-      const res = await fetch(`https://api.twelvedata.com/time_series?symbol=${s}&interval=1day&outputsize=${BARS}&order=ASC`, { headers: { Authorization: `apikey ${key}` } });
+      const res = await fetch(`https://api.twelvedata.com/time_series?symbol=${s}&interval=1day&outputsize=${bars}&order=ASC`, { headers: { Authorization: `apikey ${key}` } });
       const json = await res.json().catch(() => ({}));
-      if (json.values?.length) { writeFileSync(new URL(`${s}.json`, DIR), JSON.stringify(json.values)); console.log(`${n + 1}/${missing.length} ${s}: ${json.values.length} days from ${json.values[0].datetime}`); break; }
+      if (json.values?.length) { writeFileSync(new URL(`${s}.json`, dir), JSON.stringify(json.values)); console.log(`${n + 1}/${missing.length} ${s}: ${json.values.length} days from ${json.values[0].datetime}`); break; }
       if ((res.status === 429 || json.code === 429) && attempt < 2) { console.log('rate limit, waiting a minute'); await new Promise(r => setTimeout(r, 61000)); continue; }
       if (json.code === 401) throw new Error('TwelveData rejected the key in .env.local');
       console.log(`${s}: skipped (${json.message ?? res.status})`); break;
@@ -93,7 +93,7 @@ async function download(symbols, key) {
   }
 }
 
-const load = (s) => { const f = new URL(`${s}.json`, DIR); return existsSync(f) ? tdValuesToCandles(JSON.parse(readFileSync(f, 'utf8'))) : null; };
+export const load = (s, dir = DIR) => { const f = new URL(`${s}.json`, dir); return existsSync(f) ? tdValuesToCandles(JSON.parse(readFileSync(f, 'utf8'))) : null; };
 
 // Every signal on every week → { group: { signal: [[ticker, week]] } } plus return grids.
 export function replay(data, { watchlist, control, proxies }) {
