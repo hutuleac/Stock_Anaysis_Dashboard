@@ -2,6 +2,10 @@
 
 All notable changes to the Stock Analysis Dashboard. Newest first. The version badge in the app header is read from `package.json`: the minor number moves for each feature round, and patch releases don't change the badge.
 
+## v0.32.4 (2026-12-24): a backtest for the price-based signals
+
+- **`npm run backtest`** replays the weekly setups, the Timing Score and the ETF entry/exit scores on about 10 years of prices, using the app's own engines, and compares what followed with an ordinary week of the same ticker. It runs locally with your TwelveData key (about 7 minutes the first time) and keeps data and results out of the repo. Nothing changes in the app.
+
 ## v0.32.3 (2026-12-24): a daily archive of the inputs
 
 - **Each close is now saved** to a private repo: quotes, metrics, financials, earnings, news, analysts, Fear & Greed and macro, about 37 KB a day. Quality and PEG can't be reconstructed for a past date, so this is what makes it possible to check later whether the signals worked. No extra API calls; price history is left out because it can be downloaded again.

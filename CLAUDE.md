@@ -145,7 +145,7 @@ src/lib/
     etflist.svelte.js       — UCITS ETF catalog (+US proxy mapping) + proxy candle data
     prompts.svelte.js       — AI prompt templates (localStorage, seeded from DEFAULT_TEMPLATES)
     tooltip.svelte.js
-tests/                — 29 files, 608 tests (~1s). One test file per lib module, same basename.
+tests/                — 30 files, 614 tests (~1s). One test file per lib module, same basename.
 ```
 
 ## Scoring engine (scoring.js)
@@ -235,6 +235,8 @@ Each proxy also carries display-only `indicators { trendState, wRsi, rangePos52w
 **Published snapshots (deploy.yml + scripts/snapshot.mjs):** the reliable clock is an **external pinger** (cron-job.org, set up by Peter outside the repo, README has the settings) calling `workflow_dispatch` with `mode=auto` every 20 min, 09:30–16:50 ET weekdays. The workflow's own crons (`17,47 13-21 * * 1-5`, every 30 min across the session in EDT and EST) are **backup only**: GitHub starts them 3–18 h late or drops them (none ran during market hours Dec 7–9 2026). The `gate` classifies scheduled and `auto` runs by the New York time they actually start: weekday 09:30–16:25 → `open` (intraday, ~40 Finnhub calls, 0 TD), anything else → `close`. A timed close (`SNAPSHOT_TIMED=true`: cron or `auto`) in a session that already has one becomes `reuse` (16:25 → 16:25 ET session day); a manual dispatch with the default `mode=close` always refetches. Skipping runs lost whole days twice (Oct 19–Nov 7, Dec 1–3 2026) while reporting green — **never add a skip to the gate again**. `deploy-pages` runs after a wait and retries once: it can fail to find the just-uploaded artifact. `snapshot.mjs` throws when no quote came back this run, so a dead key fails the job (red run, live site untouched) instead of publishing old prices under a fresh `generatedAt`. GitHub disables scheduled workflows in public repos after 60 days without a push; the header's ⚠ age label is how that would show. `snapshot.mjs` loads the **real** `finnhub.svelte.js` / `twelvedata.svelte.js` through Vite `ssrLoadModule` against an in-memory localStorage, runs the same fetches the app does for `watchlist.json` + ETF proxies + SPY, and publishes the resulting `fh_*` / `td_*` cache entries as `snapshot.json` (it aborts if a key string would leak). `close` = a fresh run; `open` = start from the live snapshot so only expired entries refetch (quotes, F&G, BTC); push deploys `reuse` the live file and make zero calls. `scripts/fetch-macro.mjs` → `macro.json` runs on every deploy. Secrets: `FINNHUB_API_KEY`, `TWELVEDATA_API_KEY`, `FRED_API_KEY`. Deploys queue (`cancel-in-progress: false`) so a push never kills a snapshot run.
 
 **Daily input archive (`scripts/archive.mjs`, v0.32.3):** the last steps of `deploy.yml` save each session's close to the private repo `hutuleac/dashboard-data` as `YYYY/YYYY-MM-DD.json.gz` (~37 KB): every `fh_*` entry, `macro.json` and the engine version + commit, without candles (refetchable). It exists because Quality / PEG / news can't be rebuilt as they were on the day. The day comes from the quotes' own timestamps, not the run time; already saved = skipped, so any later deploy that still carries the close fills a failed push. Pushes with a write deploy key scoped to that repo (secret `DATA_REPO_DEPLOY_KEY`). Never put archive data in `public/` or this repo — both are public.
+
+**Backtest (`scripts/backtest.mjs`, `npm run backtest`, v0.32.4):** local only. Replays setups (readiness as shown, via `tickerSetups`, plus the 3m-RS leaders gate), Timing Score and ETF entry/exit week by week on ~10y of daily bars, each week seeing only the live `TD_DAILY_BARS` window, entry on the next close. Groups: the watchlist, the Dow 30 of January 2016 (control without hindsight) and the ETF proxies. Edge is measured against the same ticker's average week; p comes from sliding all signals together in time. Key in `.env.local`; data and `report.md` in `.backtest.local/` (git-ignored, never publish). Not covered: revenue/PEG gates, Quality, news, F&G (Timing falls back to volatility). Re-run with `-- --cached` after changing an engine, and before claiming a signal works.
 
 In the browser (prod only), `seedSnapshot` writes the entries that are newer than this browser's own. Then `handleRefresh({ offline: true })` recomputes every panel with `setNetworkEnabled(false)`: fetchers resolve from cache, quotes come back `stale` from the snapshot, and nothing is spent. That works **with no API keys**: it replaces demo mode whenever a snapshot exists. The header shows "Intraday/Close snapshot · <date time>", amber ⚠ past 4 days; Refresh (keys required) is the live path and clears the label. Offline runs skip `storeScoreSnapshot` (reloads would stack duplicates). F&G and BTC honour `setNetworkEnabled(false)` too — a snapshot view stays on the snapshot's clock. `pruneOrphanedCache` always keeps the sector ETFs (`ALL_SECTOR_ETFS`): it runs while the offline pass is suspended on its first `await`, and once deleted the seeded XLK…XLC quotes before `fetchMarketContext` read them. Sector momentum (`sm_<ETF>`) stores one sample per trading day keyed on the quote's `t`. The snapshot is skipped if this browser refreshed live after it was generated. Tickers not in `watchlist.json` need browser keys. `PriceChart` routes daily timeframes through `fetchTimeSeries` even without a TD key (the seeded cache has them); only intraday (1h) needs a live TD key.
 
@@ -359,7 +361,7 @@ Shown when no API key is set. It used to be static quote/metric literals only, w
 ```bash
 npm install
 npm run dev       # http://localhost:5173
-npm test          # 608 unit tests, ~1s
+npm test          # 614 unit tests, ~1s
 npm run build     # production build → dist/
 npx vite preview --base /Stock_Anaysis_Dashboard/   # prod preview (snapshot path is prod-only); without --base the JS 404s — vite.config sets base for `build` only
 ```
@@ -368,6 +370,6 @@ Vitest is scoped to `tests/**` in vite.config.js — do not remove that `include
 
 ## What's next (BACKLOG.md)
 
-Open queue: **#1 Gemini inline analysis** (new outbound call, opt-in) · **#2 longer price history + a replay script** (≈26 extra TD calls per close run) · **#3 valuation vs history into the Long-Term status** · **#4 STRONG_LONG threshold review** · **#5 encrypted snapshot**. Details and costs in `BACKLOG.md`. The v0.28–v0.30 calibration replays lived in a scratchpad, not the repo — #2 is where they'd become a script.
+Open queue: **#1 Gemini inline analysis** (new outbound call, opt-in) · **#2 test Quality / PEG on the archive** (needs 6–12 months of data) · **#3 valuation vs history into the Long-Term status** · **#4 STRONG_LONG threshold review** · **#5 encrypted snapshot**. Details and costs in `BACKLOG.md`.
 
 `BACKLOG.md` also carries the parked/rejected decisions and the per-iteration rules: one feature = one branch = one PR, zero new API calls by default, display-only unless agreed, tests gate the merge.
