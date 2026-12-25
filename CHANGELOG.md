@@ -2,6 +2,11 @@
 
 All notable changes to the Stock Analysis Dashboard. Newest first. The version badge in the app header is read from `package.json`: the minor number moves for each feature round, and patch releases don't change the badge.
 
+## v0.38.2 (2026-12-25): every span counts
+
+- **"Against SPY" names every span.** It judged only by the longest one, so a stock behind the index for the last 1 and 5 years could read "Ahead". It now says "Ahead over 10 years, behind over 1 and 5 years", on screen and in the AI prompt.
+- New README screenshots and demo GIF, in the current neutral colours.
+
 ## v0.38.1 (2026-12-25): cleanup
 
 - **"Clear API cache" clears only the cache.** It also deleted edited AI prompts, the ETF list, chart drawings, notification and auto-refresh settings. All of those now stay.

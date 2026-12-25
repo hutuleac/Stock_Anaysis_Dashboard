@@ -14,9 +14,17 @@ describe('longReturns', () => {
 });
 
 describe('vsSpyRow', () => {
-  it('judges by the longest span both have', () => {
+  it('names every span, the longest one first, so a mixed record is not called ahead', () => {
+    const label = (ret, spy) => vsSpyRow(ret, spy)[0];
+    const spy = { 1: 7, 5: 57, 10: 228 };
+    expect(label({ 1: -19, 5: 11, 10: 2670 }, spy)).toBe('Ahead over 10 years, behind over 1 and 5 years');
+    expect(label({ 1: -21, 5: 471, 10: 30 }, spy)).toBe('Behind over 1 and 10 years, ahead over 5 years');
+    expect(label({ 1: 26, 5: 100, 10: 900 }, spy)).toBe('Ahead over 1, 5 and 10 years');
+    expect(label({ 1: 7, 5: 60 }, spy)).toBe('Ahead over 5 years, level over 1 year');
+  });
+  it('compares only the spans both have', () => {
     expect(vsSpyRow({ 1: 30, 5: 40, 10: 100 }, { 1: 18, 5: 90, 10: 260 })).toEqual(
-      ['Behind over 10 years', '1 year +30% vs +18%, 5 years +40% vs +90%, 10 years +100% vs +260%. Prices only, no dividends']);
+      ['Behind over 5 and 10 years, ahead over 1 year', '1 year +30% vs +18%, 5 years +40% vs +90%, 10 years +100% vs +260%. Prices only, no dividends']);
     expect(vsSpyRow({ 1: -20 }, { 1: 18, 5: 90 })).toEqual(['Behind over 1 year', '1 year −20% vs +18%. Prices only, no dividends']);
   });
   it('switches both sides to multiples for very large gains', () => {
