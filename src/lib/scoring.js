@@ -15,12 +15,44 @@ let _marketContext = null;
 // Score → badge bands, highest first. The single source for the badge, the row's
 // score colour and the banded score bar — they drifted apart before (70/30 vs 72/28).
 export const BADGE_BANDS = [
-  { min: 72, badge: 'STRONG_LONG',  tone: 'good',    label: 'Bullish' },
-  { min: 58, badge: 'LEAN_LONG',    tone: 'partial', label: 'Positive' },
-  { min: 42, badge: 'NEUTRAL',      tone: 'none',    label: 'Neutral' },
-  { min: 28, badge: 'LEAN_SHORT',   tone: 'caution', label: 'Negative' },
-  { min: 0,  badge: 'STRONG_SHORT', tone: 'danger',  label: 'Bearish' },
+  { min: 72, badge: 'STRONG_LONG',  tone: 'neutral', label: 'STRONG' },
+  { min: 58, badge: 'LEAN_LONG',    tone: 'neutral', label: 'GOOD' },
+  { min: 42, badge: 'NEUTRAL',      tone: 'none',    label: 'NEUTRAL' },
+  { min: 28, badge: 'LEAN_SHORT',   tone: 'waiting', label: 'WEAK' },
+  { min: 0,  badge: 'STRONG_SHORT', tone: 'waiting', label: 'VERY WEAK' },
 ];
+
+// A label only moves when the score is BADGE_MARGIN points past the edge of its band,
+// so a score hovering around a cut-off doesn't flip it. `prev` = the label shown last time.
+export const BADGE_MARGIN = 3;
+export function stableBadge(score, prev) {
+  const i = BADGE_BANDS.findIndex(b => b.badge === prev);
+  if (i >= 0 && score > BADGE_BANDS[i].min - BADGE_MARGIN && (i === 0 || score < BADGE_BANDS[i - 1].min + BADGE_MARGIN)) return prev;
+  return BADGE_BANDS.find(b => score >= b.min).badge;
+}
+
+// The labels shown last time, per symbol. Saving the same score twice changes nothing,
+// so reloads and offline runs are safe.
+const BADGES_KEY = 'scoreBadges';
+function savedBadges() {
+  try { return JSON.parse(localStorage.getItem(BADGES_KEY)) ?? {}; } catch { return {}; }
+}
+
+// computeScore with the label the user sees. Anything that prints a label uses this.
+export function scoreTicker(symbol, data, ctx = _marketContext) {
+  const s = computeScore(data, ctx);
+  return s.score == null ? s : { ...s, badge: stableBadge(s.score, savedBadges()[symbol]) };
+}
+
+// scores: { SYMBOL: score }. Drops symbols that are gone, keeps the label of one without a score.
+export function saveBadges(scores) {
+  const old = savedBadges(), out = {};
+  for (const [sym, score] of Object.entries(scores)) {
+    const b = score == null ? old[sym] : stableBadge(score, old[sym]);
+    if (b) out[sym] = b;
+  }
+  try { localStorage.setItem(BADGES_KEY, JSON.stringify(out)); } catch { /* noop */ }
+}
 
 export function setMarketContext(ctx) { _marketContext = ctx; }
 
@@ -567,11 +599,11 @@ export function generateThesis(tickerData, scoreResult) {
 
 export function getBadgeStyle(badge) {
   switch (badge) {
-    case 'STRONG_LONG':  return { bg: 'bg-bull-strong', text: 'text-surface-900', label: 'STRONG' };
-    case 'LEAN_LONG':    return { bg: 'bg-transparent border border-bull-strong', text: 'text-bull-strong', label: 'GOOD' };
+    case 'STRONG_LONG':  return { bg: 'bg-surface-600 border border-text-secondary', text: 'text-text-primary', label: 'STRONG' };
+    case 'LEAN_LONG':    return { bg: 'bg-transparent border border-text-secondary', text: 'text-text-primary', label: 'GOOD' };
     case 'NEUTRAL':      return { bg: 'bg-surface-600', text: 'text-neutral', label: 'NEUTRAL' };
-    case 'LEAN_SHORT':   return { bg: 'bg-transparent border border-bear-weak', text: 'text-bear-weak', label: 'WEAK' };
-    case 'STRONG_SHORT': return { bg: 'bg-bear-strong', text: 'text-surface-900', label: 'VERY WEAK' };
+    case 'LEAN_SHORT':   return { bg: 'bg-transparent border border-border', text: 'text-text-secondary', label: 'WEAK' };
+    case 'STRONG_SHORT': return { bg: 'bg-transparent border border-border border-dashed', text: 'text-text-muted', label: 'VERY WEAK' };
     case 'BLOCKED':      return { bg: 'bg-danger', text: 'text-white', label: 'BLOCKED' };
     case 'NO_DATA':      return { bg: 'bg-transparent border border-border', text: 'text-text-muted', label: 'NO DATA' };
     default:             return { bg: 'bg-surface-600', text: 'text-neutral', label: '—' };

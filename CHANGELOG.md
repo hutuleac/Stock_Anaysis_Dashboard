@@ -2,6 +2,13 @@
 
 All notable changes to the Stock Analysis Dashboard. Newest first. The version badge in the app header is read from `package.json`: the minor number moves for each feature round, and patch releases don't change the badge.
 
+## v0.36 (2026-12-25): the score describes, it doesn't predict
+
+- **The score label is neutral.** STRONG is no longer green and WEAK no longer orange or red. We replayed the score on ten years of history and a high one did not beat the average.
+- **The label is steadier.** It changes only when the score is 3 points past a cut-off, so a score moving between 71 and 73 no longer flips it. The number itself is unchanged.
+- **Score explanations** no longer mention position size or expected returns.
+- **`npm run backtest:score`** replays the main score locally, on the data `backtest:quality` downloads.
+
 ## v0.35.1 (2026-12-24): polish
 
 - **The chart ends on today's price.** It used to stop at the last close while the price above it was from today.

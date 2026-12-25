@@ -13,7 +13,7 @@
   import { tdValuesToCandles, TD_DAILY_BARS } from './lib/candles.js';
   import { getTickers, getSymbols, setMarketData, getTickerData, selectTicker, getSelectedSymbol, loadDemoTickers, clearDemoTickers } from './lib/stores/watchlist.svelte.js';
   import { DEMO_TICKERS, DEMO_MARKET_DATA, DEMO_MARKET_CONTEXT, DEMO_CANDLES, DEMO_QUALITY, DEMO_REVENUE_HISTORY, demoReadings } from './lib/demoData.js';
-  import { computeScore, storeScoreSnapshot, setMarketContext, getMarketContext, storeSectorMomentumSnapshot, getSectorMomentumHistory, computeSectorMomentum } from './lib/scoring.js';
+  import { computeScore, saveBadges, storeScoreSnapshot, setMarketContext, getMarketContext, storeSectorMomentumSnapshot, getSectorMomentumHistory, computeSectorMomentum } from './lib/scoring.js';
   import WatchlistTable from './lib/components/WatchlistTable.svelte';
   import MarketContextBar from './lib/components/MarketContextBar.svelte';
   import SettingsPanel from './lib/components/SettingsPanel.svelte';
@@ -387,6 +387,7 @@
         const data = results[ticker.symbol];
         if (data && !offline) storeScoreSnapshot(ticker.symbol, computeScore(data).score); // snapshot reloads would stack duplicates
       }
+      saveBadges(Object.fromEntries(tickers.map(t => [t.symbol, computeScore(results[t.symbol]).score])));
 
       // Watchlist breadth (%>EMA50/EMA200) — pure local aggregation, no new calls
       if (marketContextData) {

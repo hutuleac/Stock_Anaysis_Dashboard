@@ -72,7 +72,7 @@ Available gstack skills:
 
 ---
 
-# Project State — Stock Analysis Dashboard v0.35
+# Project State — Stock Analysis Dashboard v0.36
 
 ## What this is
 
@@ -147,7 +147,7 @@ src/lib/
     etflist.svelte.js       — UCITS ETF catalog (+US proxy mapping) + proxy candle data
     prompts.svelte.js       — AI prompt templates (localStorage, seeded from DEFAULT_TEMPLATES)
     tooltip.svelte.js
-tests/                — 35 files, 643 tests (~1s). One test file per lib module, same basename.
+tests/                — 35 files, 645 tests (~1s). One test file per lib module, same basename.
 ```
 
 ## Scoring engine (scoring.js)
@@ -158,7 +158,7 @@ tests/                — 35 files, 643 tests (~1s). One test file per lib modul
 - **Regime shift:** VIX > 25 → 28/62/10; VIX > 35 → 22/68/10 (T/F/S)
 - **SPY penalty:** downtrend → LONG scores pulled 20% toward 50
 - **F&G modifier:** extreme greed > 75 → −2 only. The fear penalty (< 25 → −3, < 35 → −1) was dropped in v0.31: on a months-to-years horizon fear is opportunity, the same read as Long-Term's panic boost — the two engines used to pull in opposite directions on the same F&G reading. Don't reintroduce it.
-- **Badges:** STRONG_LONG ≥ 72 · LEAN_LONG ≥ 58 · NEUTRAL ≥ 42 · LEAN_SHORT ≥ 28 · STRONG_SHORT < 28
+- **Badges:** STRONG_LONG ≥ 72 · LEAN_LONG ≥ 58 · NEUTRAL ≥ 42 · LEAN_SHORT ≥ 28 · STRONG_SHORT < 28. **What the user sees is `scoreTicker(symbol, data)`** (v0.36): `stableBadge` keeps the last label until the score is `BADGE_MARGIN` (3) points past the band edge. Last labels live in localStorage `scoreBadges`, written once at the end of `handleRefresh` (`saveBadges`, idempotent, so reloads and offline runs are safe). Use `computeScore().badge` only for the raw band. Tones are neutral/waiting, never green or red: the score showed no edge in the backtest.
 - **Conviction:** % of signals aligned with score direction; HIGH ≥ 75% / MODERATE ≥ 55% / LOW ≥ 35% / MIXED
 
 ## Indicator math (indicators.js)
@@ -372,7 +372,7 @@ Shown when no API key is set. It used to be static quote/metric literals only, w
 ```bash
 npm install
 npm run dev       # http://localhost:5173
-npm test          # 643 unit tests, ~1s
+npm test          # 645 unit tests, ~1s
 npm run build     # production build → dist/
 npx vite preview --base /Stock_Anaysis_Dashboard/   # prod preview (snapshot path is prod-only); without --base the JS 404s — vite.config sets base for `build` only
 ```

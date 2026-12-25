@@ -288,7 +288,7 @@
         <button
           class="px-3 py-1.5 text-xs bg-surface-700 hover:bg-surface-600 text-text-secondary hover:text-danger rounded transition-colors border border-border"
           onclick={() => {
-            const keep = ['watchlist', 'watchlist_defaults', 'finnhub_api_key', 'twelvedata_api_key', 'fred_api_key', 'lastRefreshed', 'companyLog'];
+            const keep = ['watchlist', 'watchlist_defaults', 'finnhub_api_key', 'twelvedata_api_key', 'fred_api_key', 'lastRefreshed', 'companyLog', 'scoreBadges'];
             // Preserve per-ticker notes, score velocity history and the log of company changes
             for (let i = 0; i < localStorage.length; i++) {
               const k = localStorage.key(i);
