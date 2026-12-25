@@ -18,7 +18,7 @@ function correlation(a, b) {
 }
 
 // series: { SYM: { dates, closes } }, spy the same shape; ISO days, oldest first.
-// → { count, bets, badDays: { n, list, spy, down } | null, stocks: [{ symbol, avg, partner, corr }], skipped }
+// → { count, bets, exact (one decimal), badDays: { n, list, spy, down } | null, stocks: [{ symbol, avg, partner, corr }], skipped }
 // stocks: the ones that move most on their own first. null with fewer than two usable stocks.
 export function listMoves(series, spy) {
   if (!spy?.closes?.length) return null;
@@ -60,7 +60,7 @@ export function listMoves(series, spy) {
     spy: mean(bad.map(d => d.spy)) * 100,
     down: Math.round(mean(bad.map(d => d.own.filter(v => v < 0).length / d.own.length)) * n),
   };
-  return { count: n, bets: Math.max(1, Math.round(bets)), badDays, stocks, skipped };
+  return { count: n, bets: Math.max(1, Math.round(bets)), exact: Math.round(bets * 10) / 10, badDays, stocks, skipped };
 }
 
 export const betsText = (m) => `about ${m.bets} separate bet${m.bets === 1 ? '' : 's'}`;

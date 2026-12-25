@@ -4,8 +4,13 @@
   import { tooltip as tipAction } from '../actions/tooltip.js';
   import { TIPS } from '../tooltipDefs.js';
   import { betsText } from '../listMoves.js';
+  import { listStory } from '../listLog.js';
 
-  let { moves = null, onClose = () => {} } = $props();
+  let { moves = null, log = [], onClose = () => {} } = $props();
+  const story = $derived(listStory(log));
+  const dayText = (d) => new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+  const bets = (a, b) => `${a.toFixed(1)} → ${b.toFixed(1)} bets`;
+  const edits = (c) => [c.added.length && `added ${c.added.join(', ')}`, c.removed.length && `removed ${c.removed.join(', ')}`].filter(Boolean).join('; ');
   const pct = (v) => `${v < 0 ? '−' : '+'}${Math.abs(v).toFixed(1)}%`;
 </script>
 
@@ -32,6 +37,18 @@
           </button>
         {/each}
       </div>
+      {#if story.changes.length || story.since}
+        <div class="mt-3 pt-3 border-t border-border/40 text-[13px]">
+          <div class="text-xs font-semibold text-text-muted uppercase tracking-wider mb-1">What changed</div>
+          {#if story.since}
+            <p class="text-text-secondary"><span class="font-mono text-text-primary">{bets(story.since.before, story.since.after)}</span> since {dayText(story.since.day)}, same list: only the market moved it</p>
+          {/if}
+          {#each story.changes as c (c.day)}
+            <p class="text-text-secondary"><span class="font-mono text-text-primary">{bets(c.before, c.after)}</span> on {dayText(c.day)}: {edits(c)}</p>
+          {/each}
+          <p class="mt-1 text-[12px] text-text-muted">Kept in this browser only.</p>
+        </div>
+      {/if}
       {#if moves.skipped.length}<p class="mt-2 text-[12px] text-text-muted">Not enough prices yet: {moves.skipped.join(', ')}</p>{/if}
     {/if}
   </div>

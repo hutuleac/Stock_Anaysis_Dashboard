@@ -1,4 +1,5 @@
 <script>
+  import { untrack } from 'svelte';
   import { getApiKey, getRefreshProgress, refreshAll, fetchSectorETFQuote, getSectorETF, fetchMarketContext, isStorageFull, clearStorageFullFlag, fetchCandles, fetchProfile, fetchSmartMoney, hydrateFromCache, pruneOrphanedCache, delay, setNetworkEnabled, fetchFinancialsReported, fetchHistoricalEarnings, peekCache } from './lib/api/finnhub.svelte.js';
   import { hasTDApiKey, fetchTimeSeries, fetchPastFalls, cachedPastFalls, cachedDailyCloses, setDemoSeries } from './lib/api/twelvedata.svelte.js';
   import { fetchMacroContext, readMacroFromCache } from './lib/api/fred.js';
@@ -15,6 +16,7 @@
   import { pastFalls } from './lib/pastFalls.js';
   import { longReturns } from './lib/longReturns.js';
   import { listMoves } from './lib/listMoves.js';
+  import { updateListLog } from './lib/listLog.js';
   import { DEMO_TICKERS, DEMO_MARKET_DATA, DEMO_MARKET_CONTEXT, DEMO_CANDLES, DEMO_QUALITY, DEMO_REVENUE_HISTORY, demoReadings } from './lib/demoData.js';
   import { computeScore, saveBadges, storeScoreSnapshot, setMarketContext, getMarketContext, storeSectorMomentumSnapshot, getSectorMomentumHistory, computeSectorMomentum } from './lib/scoring.js';
   import WatchlistTable from './lib/components/WatchlistTable.svelte';
@@ -63,17 +65,26 @@
   }
   function closeScan() { openScan = null; tableFilter = null; }
   let lastRefreshed = $state(null);
+  // One refresh at a time: covers the whole run (quotes + minutes of rate-limited
+  // enrichment), not just refreshAll — `r`, the button, auto-refresh and the
+  // API-key effect would otherwise start a second parallel run.
   let inFlight = $state(false);
   // Closes come from the cache, which isn't reactive: recompute when a refresh or demo mode ends.
   const moves = $derived.by(() => {
     void [lastRefreshed, inFlight, isDemoMode];
     return listMoves(Object.fromEntries(getSymbols().map(s => [s, cachedDailyCloses(s)])), cachedDailyCloses('SPY'));
   });
+  // Remembered per browser, never in demo mode or halfway through a refresh.
+  let listLog = $state.raw((() => { try { const l = JSON.parse(localStorage.getItem('listLog')); return Array.isArray(l) ? l : []; } catch { return []; } })());
+  $effect(() => {
+    if (isDemoMode || inFlight || !lastRefreshed || !moves) return;
+    const before = untrack(() => listLog), next = updateListLog(before, moves, new Date().toLocaleDateString('en-CA'));
+    if (next === before) return;
+    listLog = next;
+    try { localStorage.setItem('listLog', JSON.stringify(next)); } catch { /* noop */ }
+  });
   let marketStatus = $state(getMarketStatus());
   let now = $state(Date.now()); // ticks with marketStatus, for the quote-age label
-  // One refresh at a time: covers the whole run (quotes + minutes of rate-limited
-  // enrichment), not just refreshAll — `r`, the button, auto-refresh and the
-  // API-key effect would otherwise start a second parallel run.
   let enrichProgress = $state(null); // { current, total } during the indicators phase
   let enrichStart = 0;
   const refreshStep = $derived(enrichProgress
@@ -881,7 +892,7 @@
       {#if openScan === 'setups'}<SetupRadar bind:collapsed={() => false, (v) => v && closeScan()} />{/if}
       {#if openScan === 'dips'}<DipRadar marketData={marketContextData} bind:collapsed={() => false, (v) => v && closeScan()} />{/if}
       {#if openScan === 'longterm'}<LongTermScanPanel marketContextData={marketContextData} bind:collapsed={() => false, (v) => v && closeScan()} />{/if}
-      {#if openScan === 'moves'}<ListMoves {moves} onClose={closeScan} />{/if}
+      {#if openScan === 'moves'}<ListMoves {moves} log={isDemoMode ? [] : listLog} onClose={closeScan} />{/if}
       <WatchlistTable {moves} onTickerAdded={handleRefresh} onTickerExpand={handleExpand} filterSymbols={tableFilter} onClearFilter={closeScan} />
     {:else}
       <!-- Remounts when demo ends, so an open row drops its sample chart. -->

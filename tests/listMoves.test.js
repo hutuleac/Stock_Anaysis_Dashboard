@@ -13,7 +13,7 @@ describe('listMoves', () => {
     expect(listMoves({ X: from(A), Y: from(B) }, SPY).bets).toBe(2);
     // two in step + one unrelated: average link 1/3 → 3 / (1 + 2/3) = 1.8
     const m = listMoves({ X: from(A), Y: from(A), Z: from(B) }, SPY);
-    expect([m.count, m.bets]).toEqual([3, 2]);
+    expect([m.count, m.bets, m.exact]).toEqual([3, 2, 1.8]);
     expect(m.stocks[0].symbol).toBe('Z');
     expect(m.stocks.find(s => s.symbol === 'X')).toMatchObject({ partner: 'Y' });
     expect(m.stocks.find(s => s.symbol === 'X').corr).toBeCloseTo(1, 5);

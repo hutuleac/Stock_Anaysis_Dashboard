@@ -110,6 +110,7 @@ src/lib/
   pastFalls.js        — deepest fall / recovery / count of 30%+ falls from daily closes (pure)
   longReturns.js      — price change over 1/5/10 years, and the "Against SPY" row (pure)
   listMoves.js        — how many separate bets the watchlist is, from cached daily closes (pure)
+  listLog.js          — how that number changed: your edits vs the market (pure; localStorage `listLog`, per browser)
   companyChanges.js   — Today strip, first line: updateLog / groupChanges (new report, Quality gate, profit/revenue turning)
   highlights.js       — Today strip, second line: chart-setup digest
   timingScore.js      — Long-Term Timing Score (0–100): drawdown/oversold/reversal/consolidation/volume/market ctx
@@ -151,7 +152,7 @@ src/lib/
     etflist.svelte.js       — UCITS ETF catalog (+US proxy mapping) + proxy candle data
     prompts.svelte.js       — AI prompt templates (localStorage, seeded from DEFAULT_TEMPLATES)
     tooltip.svelte.js
-tests/                — 40 files, 670 tests (~1s). One test file per lib module, same basename.
+tests/                — 41 files, 676 tests (~1s). One test file per lib module, same basename.
 ```
 
 ## Scoring engine (scoring.js)
@@ -250,7 +251,7 @@ Each proxy also carries display-only `indicators { trendState, wRsi, rangePos52w
 
 **Past falls (`data.pastFalls`, v0.37):** `fetchPastFalls` asks TwelveData for 5000 daily bars (one credit) and stores only the summary under `td_falls_<SYM>`, 7-day TTL. Never cache the raw series, it would fill localStorage. The close snapshot carries it for `watchlist.json` and keeps entries under a week old; `handleRefresh` only reads the cache, and opening a row fetches it for other stocks (TD key needed).
 
-**List and index (v0.38):** `listMoves(series, spy)` works on `cachedDailyCloses` (the engines' own 400-bar cache or the demo series, zero calls); App recomputes it when a refresh ends, because the cache isn't reactive. Bets = n / (1 + (n−1) × average correlation), equal amounts assumed. `td_falls_<SYM>` also stores `ret` (1/5/10-year price returns, no dividends), and `cachedPastFalls` adds SPY's as `spy`. The close snapshot fetches SPY too and refetches entries without `ret`.
+**List and index (v0.38):** `listMoves(series, spy)` works on `cachedDailyCloses` (the engines' own 400-bar cache or the demo series, zero calls); App recomputes it when a refresh ends, because the cache isn't reactive. Bets = n / (1 + (n−1) × average correlation), equal amounts assumed. `updateListLog` keeps one entry per list (edits of one day joined, max 12), written by App only outside demo mode and refreshes; a stock that merely lost its prices never counts as removed, and "Clear cache" keeps the log. `td_falls_<SYM>` also stores `ret` (1/5/10-year price returns, no dividends), and `cachedPastFalls` adds SPY's as `spy`. The close snapshot fetches SPY too and refetches entries without `ret`.
 
 **Waiting is not advice (v0.38):** `scripts/backtest-index.mjs` (`npm run backtest:index`, local, no network) found that holding cash for a 10–30% drop did no better than buying every month. So no text may suggest waiting for a price: say "missing", not "waiting on"; `timingHint` names the next band without a countdown. Don't bring the countdown back.
 
@@ -384,7 +385,7 @@ Shown when no API key is set. It used to be static quote/metric literals only, w
 ```bash
 npm install
 npm run dev       # http://localhost:5173
-npm test          # 670 unit tests, ~1s
+npm test          # 676 unit tests, ~1s
 npm run build     # production build → dist/
 npx vite preview --base /Stock_Anaysis_Dashboard/   # prod preview (snapshot path is prod-only); without --base the JS 404s — vite.config sets base for `build` only
 ```
