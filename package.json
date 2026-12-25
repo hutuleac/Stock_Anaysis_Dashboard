@@ -1,7 +1,7 @@
 {
   "name": "next-gen-stock-dashboard",
   "private": true,
-  "version": "0.37.1",
+  "version": "0.38.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -12,7 +12,8 @@
     "backtest": "node scripts/backtest.mjs",
     "backtest:quality": "node scripts/backtest-quality.mjs",
     "backtest:score": "node scripts/backtest-score.mjs",
-    "backtest:risk": "node scripts/backtest-risk.mjs"
+    "backtest:risk": "node scripts/backtest-risk.mjs",
+    "backtest:index": "node scripts/backtest-index.mjs"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^7.0.0",

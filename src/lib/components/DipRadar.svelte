@@ -19,7 +19,7 @@
   const componentSummary = (h) => h.components.map(c => `${c.label} ${c.score}/${c.max}`).join(' · ');
   const comp = (h, label) => h.components.find(c => c.label === label);
   const waitingOnText = (h) => h.waitingOn?.length
-    ? `Waiting on: ${h.waitingOn.map(c => `${c.label} +${c.gap}`).join(', ')}` : null;
+    ? `Missing: ${h.waitingOn.map(c => `${c.label} +${c.gap}`).join(', ')}` : null;
 </script>
 
 {#if getTickers().length}
@@ -103,7 +103,7 @@
                     ...TIPS.macd,
                     current: {
                       value: comp(h, 'Turn').detail,
-                      label: comp(h, 'Turn').score > 0 ? 'Momentum already turning up' : 'Still waiting on a turn',
+                      label: comp(h, 'Turn').score > 0 ? 'Momentum already turning up' : 'No turn yet',
                       color: comp(h, 'Turn').score > 0 ? '#22c55e' : '#6b7280',
                     },
                   })}
@@ -171,7 +171,7 @@
         {:else if !hasTDApiKey()}
           <p class="text-xs text-text-muted italic">Add a free TwelveData key in Settings to unlock — Finnhub's free tier has no candle data.</p>
         {:else}
-          <p class="text-xs text-text-muted italic">No quality dips right now — patience is a position.</p>
+          <p class="text-xs text-text-muted italic">No quality dips right now.</p>
         {/if}
       </div>
     {/if}

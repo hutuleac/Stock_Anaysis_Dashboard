@@ -1,6 +1,6 @@
 <script>
   import { getApiKey, getRefreshProgress, refreshAll, fetchSectorETFQuote, getSectorETF, fetchMarketContext, isStorageFull, clearStorageFullFlag, fetchCandles, fetchProfile, fetchSmartMoney, hydrateFromCache, pruneOrphanedCache, delay, setNetworkEnabled, fetchFinancialsReported, fetchHistoricalEarnings, peekCache } from './lib/api/finnhub.svelte.js';
-  import { hasTDApiKey, fetchTimeSeries, fetchPastFalls, cachedPastFalls, setDemoSeries } from './lib/api/twelvedata.svelte.js';
+  import { hasTDApiKey, fetchTimeSeries, fetchPastFalls, cachedPastFalls, cachedDailyCloses, setDemoSeries } from './lib/api/twelvedata.svelte.js';
   import { fetchMacroContext, readMacroFromCache } from './lib/api/fred.js';
   import { detectMarketRegime } from './lib/macro.js';
   import { seedSnapshot } from './lib/snapshot.js';
@@ -13,6 +13,8 @@
   import { tdValuesToCandles, TD_DAILY_BARS } from './lib/candles.js';
   import { getTickers, getSymbols, setMarketData, getTickerData, selectTicker, getSelectedSymbol, loadDemoTickers, clearDemoTickers } from './lib/stores/watchlist.svelte.js';
   import { pastFalls } from './lib/pastFalls.js';
+  import { longReturns } from './lib/longReturns.js';
+  import { listMoves } from './lib/listMoves.js';
   import { DEMO_TICKERS, DEMO_MARKET_DATA, DEMO_MARKET_CONTEXT, DEMO_CANDLES, DEMO_QUALITY, DEMO_REVENUE_HISTORY, demoReadings } from './lib/demoData.js';
   import { computeScore, saveBadges, storeScoreSnapshot, setMarketContext, getMarketContext, storeSectorMomentumSnapshot, getSectorMomentumHistory, computeSectorMomentum } from './lib/scoring.js';
   import WatchlistTable from './lib/components/WatchlistTable.svelte';
@@ -23,6 +25,7 @@
   import DipRadar from './lib/components/DipRadar.svelte';
   import LongTermScanPanel from './lib/components/LongTermScanPanel.svelte';
   import ScanSummary from './lib/components/ScanSummary.svelte';
+  import ListMoves from './lib/components/ListMoves.svelte';
   import EtfDashboard from './lib/components/EtfDashboard.svelte';
   import { getUniqueProxies, setEtfProxyData, setEtfSpyCloses, requestEtfExpand } from './lib/stores/etflist.svelte.js';
   import TooltipOverlay from './lib/components/TooltipOverlay.svelte';
@@ -42,7 +45,6 @@
   let settingsOpen = $state(false);
   let activeView = $state('stocks'); // 'stocks' | 'etfs'
   let isDemoMode = $state(false);
-  let lastRefreshed = $state(null);
   let snapshot = $state(null); // { generatedAt, mode } while the view comes from the published snapshot
   let offline = $state(!navigator.onLine);
   let refreshError = $state('');
@@ -52,7 +54,7 @@
   let marketBarCollapsed = $state(typeof window !== 'undefined' && window.matchMedia('(max-width: 639px)').matches);
   // Scan panels are closed by default behind one summary line; opening one also
   // filters the watchlist to its tickers. Clicking the open item again closes both.
-  let openScan = $state(null);   // 'setups' | 'dips' | 'longterm' | null
+  let openScan = $state(null);   // 'setups' | 'dips' | 'longterm' | 'moves' | null
   let tableFilter = $state(null); // symbol[] | null
   function selectScan(key, symbols) {
     if (openScan === key) { closeScan(); return; }
@@ -60,12 +62,18 @@
     tableFilter = symbols.length ? symbols : null;
   }
   function closeScan() { openScan = null; tableFilter = null; }
+  let lastRefreshed = $state(null);
+  let inFlight = $state(false);
+  // Closes come from the cache, which isn't reactive: recompute when a refresh or demo mode ends.
+  const moves = $derived.by(() => {
+    void [lastRefreshed, inFlight, isDemoMode];
+    return listMoves(Object.fromEntries(getSymbols().map(s => [s, cachedDailyCloses(s)])), cachedDailyCloses('SPY'));
+  });
   let marketStatus = $state(getMarketStatus());
   let now = $state(Date.now()); // ticks with marketStatus, for the quote-age label
   // One refresh at a time: covers the whole run (quotes + minutes of rate-limited
   // enrichment), not just refreshAll — `r`, the button, auto-refresh and the
   // API-key effect would otherwise start a second parallel run.
-  let inFlight = $state(false);
   let enrichProgress = $state(null); // { current, total } during the indicators phase
   let enrichStart = 0;
   const refreshStep = $derived(enrichProgress
@@ -492,8 +500,8 @@
   // Past falls: in the published snapshot for its stocks; any other one costs a call a week.
   async function loadPastFalls(symbol) {
     if (isDemoMode || !hasTDApiKey()) return;
-    const { data: falls } = await fetchPastFalls(symbol);
-    const data = getTickerData(symbol);
+    await Promise.all([fetchPastFalls(symbol), fetchPastFalls('SPY')]);
+    const falls = cachedPastFalls(symbol), data = getTickerData(symbol);
     if (falls && data) setMarketData({ [symbol]: { ...data, pastFalls: falls } });
   }
   async function handleExpand(symbol) {
@@ -540,7 +548,8 @@
       const d = { ...DEMO_MARKET_DATA[symbol], ...demoReadings(symbol) };
       if (daily) {
         d._candles = daily;
-        d.pastFalls = pastFalls(daily.t.map(t => new Date(t * 1000).toISOString().slice(0, 10)), daily.c);
+        const dates = (c) => c.t.map(t => new Date(t * 1000).toISOString().slice(0, 10)), spy = DEMO_CANDLES.SPY;
+        d.pastFalls = { ...pastFalls(dates(daily), daily.c), ret: longReturns(dates(daily), daily.c), spy: longReturns(dates(spy), spy.c) };
         const anchors = computeChartAnchors(daily);
         if (anchors) d.anchors = anchors;
         const rs = computeRelativeStrength(daily.c, spyCloses);
@@ -868,11 +877,12 @@
     <HighlightsStrip marketData={marketContextData} ready={!isDemoMode && !inFlight && !!lastRefreshed} onNavigate={handleHighlightNav} />
 
     {#if activeView === 'stocks'}
-      <ScanSummary marketData={marketContextData} active={openScan} onSelect={selectScan} />
+      <ScanSummary marketData={marketContextData} {moves} active={openScan} onSelect={selectScan} />
       {#if openScan === 'setups'}<SetupRadar bind:collapsed={() => false, (v) => v && closeScan()} />{/if}
       {#if openScan === 'dips'}<DipRadar marketData={marketContextData} bind:collapsed={() => false, (v) => v && closeScan()} />{/if}
       {#if openScan === 'longterm'}<LongTermScanPanel marketContextData={marketContextData} bind:collapsed={() => false, (v) => v && closeScan()} />{/if}
-      <WatchlistTable onTickerAdded={handleRefresh} onTickerExpand={handleExpand} filterSymbols={tableFilter} onClearFilter={closeScan} />
+      {#if openScan === 'moves'}<ListMoves {moves} onClose={closeScan} />{/if}
+      <WatchlistTable {moves} onTickerAdded={handleRefresh} onTickerExpand={handleExpand} filterSymbols={tableFilter} onClearFilter={closeScan} />
     {:else}
       <!-- Remounts when demo ends, so an open row drops its sample chart. -->
       {#key isDemoMode}<EtfDashboard />{/key}

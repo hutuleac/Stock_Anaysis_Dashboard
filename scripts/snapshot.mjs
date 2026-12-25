@@ -49,8 +49,9 @@ globalThis.fetch = (url, opts = {}) => String(url).includes('dataviz.cnn.io')
   ? nodeFetch(url, { ...opts, headers: { ...opts.headers, 'User-Agent': BROWSER_UA } })
   : nodeFetch(url, opts);
 
-// A close starts empty, except for the past falls: a week old is fine, and each costs a call.
-const store = new Map(Object.entries(live?.entries ?? {}).filter(([k]) => mode === 'open' || k.startsWith('td_falls_')));
+// A close starts empty, except for the past falls: a week old is fine, and each costs a call
+// (entries from before v0.38 have no returns and are fetched again).
+const store = new Map(Object.entries(live?.entries ?? {}).filter(([k, v]) => mode === 'open' || (k.startsWith('td_falls_') && v.includes('"ret"'))));
 globalThis.localStorage = {
   getItem: (k) => (store.has(k) ? store.get(k) : null),
   setItem: (k, v) => store.set(k, String(v)),
@@ -88,7 +89,7 @@ await Promise.all([
   })(),
   tdKey && Promise.all([
     ...candleSymbols.map(s => td.fetchTimeSeries(s, '1day', TD_DAILY_BARS)),
-    ...(mode === 'close' ? symbols.map(s => td.fetchPastFalls(s)) : []),
+    ...(mode === 'close' ? [...symbols, 'SPY'].map(s => td.fetchPastFalls(s)) : []),
   ]),
 ]);
 await server.close();

@@ -22,7 +22,7 @@
   import FundamentalsBar from './FundamentalsBar.svelte';
 
   // filterSymbols: set by the scan summary (App) — show only these tickers.
-  let { onTickerAdded = () => {}, onTickerExpand = () => {}, filterSymbols = null, onClearFilter = () => {} } = $props();
+  let { onTickerAdded = () => {}, onTickerExpand = () => {}, filterSymbols = null, moves = null, onClearFilter = () => {} } = $props();
 
   // Shared by the Signals column and the expanded row, so both read the same engines.
   const dipCtx = () => {
@@ -112,7 +112,7 @@
     setTimeout(() => { copyState = null; }, 1500);
   }
 
-  const watchlistPrompt = () => buildWatchlistPrompt(getSortedTickers().map(t => ({ ticker: t, data: getTickerData(t.symbol) })), getMarketContext());
+  const watchlistPrompt = () => buildWatchlistPrompt(getSortedTickers().map(t => ({ ticker: t, data: getTickerData(t.symbol) })), getMarketContext(), moves);
 
   // Native share sheet — on mobile this is more reliable than clipboard (works in webviews that
   // block clipboard access) and drops the prompt directly into the target AI app/Notes/Messages.
@@ -533,7 +533,7 @@
   <!-- Long-Term Setup + thesis — the "why" card. -->
   <!-- One Long-Term score: total + distance to the next band, then one row per
        component (score bar · the reading behind it · points left), biggest gap
-       first — so the top row is what the entry is waiting on. -->
+       first. -->
   {#snippet ltSection(title, total, color, hint, tip, rows)}
     <div>
       <div class="flex flex-wrap items-baseline gap-x-2 mb-1 text-[13px]">
@@ -578,6 +578,7 @@
           {#each setup.reasons as reason, i}
             <p class="text-sm" style={i === 0 ? `color:${statusColor(setup.status)}` : 'color:var(--color-text-muted)'}>{reason}</p>
           {/each}
+          <p class="text-[13px] text-text-muted">Timing describes the price. In our test, holding cash for a drop did no better than buying every month.</p>
         </div>
 
         <!-- Timing | Quality side by side. -->
@@ -652,7 +653,7 @@
           {#if r.readiness !== 'WAIT' && !r.inRadar}
             <span class="text-text-muted basis-full sm:basis-auto sm:flex-1 min-w-0 pl-[5.5rem] sm:pl-0">filtered out by the {label === 'Breakout' ? 'leaders / quality' : 'quality'} gate</span>
           {:else if r.waitingOn.length}
-            <span class="text-text-muted basis-full sm:basis-auto sm:flex-1 min-w-0 pl-[5.5rem] sm:pl-0">waiting on {gapText(r.waitingOn)}</span>
+            <span class="text-text-muted basis-full sm:basis-auto sm:flex-1 min-w-0 pl-[5.5rem] sm:pl-0">missing: {gapText(r.waitingOn)}</span>
           {/if}
         </div>
       {/each}
@@ -660,7 +661,7 @@
         <span class="w-20 shrink-0 text-text-secondary">Dip</span>
         <span class="w-20 text-center rounded text-[12px] font-semibold shrink-0" style={readinessStyle(rows.dip?.readiness ?? 'WAIT')}>{readinessLabel(rows.dip?.readiness ?? 'WAIT')}</span>
         <span class="font-mono text-text-muted w-12 shrink-0">{rows.dip ? `${rows.dip.score}/10` : '—'}</span>
-        <span class="text-text-muted basis-full sm:basis-auto sm:flex-1 min-w-0 pl-[5.5rem] sm:pl-0">{rows.dip ? [rows.dip.tierHint, gapText(rows.dip.waitingOn) && `waiting on ${gapText(rows.dip.waitingOn)}`].filter(Boolean).join(' · ') : 'not a quality dip right now'}</span>
+        <span class="text-text-muted basis-full sm:basis-auto sm:flex-1 min-w-0 pl-[5.5rem] sm:pl-0">{rows.dip ? [rows.dip.tierHint, gapText(rows.dip.waitingOn) && `missing: ${gapText(rows.dip.waitingOn)}`].filter(Boolean).join(' · ') : 'not a quality dip right now'}</span>
       </div>
     </div>
   {/snippet}

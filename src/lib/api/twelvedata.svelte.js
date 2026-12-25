@@ -2,8 +2,9 @@
 // Indicators are computed locally from candles (see indicators.js).
 // Free tier: 8 credits/min, 800/day.
 
-import { candlesToTdValues } from '../candles.js';
+import { candlesToTdValues, TD_DAILY_BARS } from '../candles.js';
 import { pastFalls } from '../pastFalls.js';
+import { longReturns } from '../longReturns.js';
 import { evictStaleCache, isNetworkEnabled } from './finnhub.svelte.js';
 
 const BASE = 'https://api.twelvedata.com';
@@ -154,15 +155,27 @@ export async function fetchTimeSeries(symbol, interval, outputsize, { priority =
   });
 }
 
-// Up to 20 years of daily closes in one call, kept only as pastFalls()'s few numbers:
+// Up to 20 years of daily closes in one call, kept only as a few numbers
+// (pastFalls + `ret`, the 1/5/10-year returns):
 // the raw series would fill the browser's storage.
 export const fetchPastFalls = (symbol) => fetchWithCache('falls', symbol, async () => {
   const { values } = await fetchTD(`/time_series?symbol=${encodeURIComponent(symbol)}&interval=1day&outputsize=5000&order=ASC`, { priority: true });
-  const out = pastFalls(values?.map(v => v.datetime.slice(0, 10)), values?.map(v => +v.close));
+  const dates = values?.map(v => v.datetime.slice(0, 10)), closes = values?.map(v => +v.close);
+  const out = pastFalls(dates, closes);
   if (!out) throw new Error('Not enough history');
-  return out;
+  return { ...out, ret: longReturns(dates, closes) };
 });
-// Whatever is stored, any age: for screens that must not spend a call.
+// Whatever is stored, any age: for screens that must not spend a call. `spy` = SPY's own returns.
 export function cachedPastFalls(symbol) {
-  try { return JSON.parse(localStorage.getItem(tdCacheKey('falls', symbol))).data ?? null; } catch { return null; }
+  const read = (s) => { try { return JSON.parse(localStorage.getItem(tdCacheKey('falls', s))).data ?? null; } catch { return null; } };
+  const falls = read(symbol);
+  return falls && { ...falls, spy: read('SPY')?.ret ?? null };
+}
+// The daily closes already loaded for the engines, any age: { dates, closes } or null.
+export function cachedDailyCloses(symbol) {
+  try {
+    const values = demoSeries?.[symbol] ? candlesToTdValues(demoSeries[symbol])
+      : JSON.parse(localStorage.getItem(tdCacheKey('ts_1day', `${symbol}_1day_${TD_DAILY_BARS}`))).data;
+    return { dates: values.map(v => v.datetime.slice(0, 10)), closes: values.map(v => +v.close) };
+  } catch { return null; }
 }

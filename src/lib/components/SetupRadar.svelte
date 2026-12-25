@@ -24,7 +24,7 @@
   const fmtPeg = (v) => (v === null ? '—' : `${v.toFixed(2)}x`);
   const scoreColor = (s) => toneColor(s >= 7 ? 'neutral' : 'waiting');
   const waitingOnText = (h) => h.waitingOn?.length
-    ? `Waiting on: ${h.waitingOn.map(c => `${c.label} +${c.gap}`).join(', ')}` : null;
+    ? `Missing: ${h.waitingOn.map(c => `${c.label} +${c.gap}`).join(', ')}` : null;
 </script>
 
 {#if getTickers().length}

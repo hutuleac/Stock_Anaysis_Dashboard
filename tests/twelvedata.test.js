@@ -5,7 +5,7 @@ vi.stubGlobal('localStorage', {
   removeItem(k) { delete this.store[k]; }, key() { return null; }, length: 0,
 });
 
-const { setTDApiKey, fetchTimeSeries, fetchPastFalls, cachedPastFalls } = await import('../src/lib/api/twelvedata.svelte.js');
+const { setTDApiKey, fetchTimeSeries, fetchPastFalls, cachedPastFalls, cachedDailyCloses } = await import('../src/lib/api/twelvedata.svelte.js');
 
 // TwelveData reports its rate limit as HTTP 200 + { code: 429 } in the body —
 // that must take the wait-and-retry path, not fail the fetch.
@@ -39,4 +39,15 @@ it('stores only the summary of 20 years of prices, and asks once a week', async 
   expect(cachedPastFalls('AAA').big).toBe(1);
   expect(localStorage.getItem('td_falls_AAA').length).toBeLessThan(250);
   expect(cachedPastFalls('BBB')).toBeNull();
+});
+
+it('puts SPY next to the stock, and reads the cached daily closes', () => {
+  const put = (k, data) => localStorage.setItem(k, JSON.stringify({ data, ts: 1 }));
+  put('td_falls_CCC', { big: 0, ret: { 1: 10 } });
+  expect(cachedPastFalls('CCC').spy).toBeNull();
+  put('td_falls_SPY', { big: 1, ret: { 1: 18 } });
+  expect(cachedPastFalls('CCC')).toEqual({ big: 0, ret: { 1: 10 }, spy: { 1: 18 } });
+  put('td_ts_1day_CCC_1day_400', [{ datetime: '2026-12-23', close: '10.5' }, { datetime: '2026-12-24', close: '11' }]);
+  expect(cachedDailyCloses('CCC')).toEqual({ dates: ['2026-12-23', '2026-12-24'], closes: [10.5, 11] });
+  expect(cachedDailyCloses('DDD')).toBeNull();
 });
