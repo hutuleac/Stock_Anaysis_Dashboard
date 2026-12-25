@@ -101,7 +101,9 @@ if (!symbols.some(s => JSON.parse(store.get(`fh_quote_${s}`) ?? '{}').ts >= gene
 }
 
 // Cache entries only — the shim also holds the API keys setApiKey persisted.
-const entries = Object.fromEntries([...store].filter(([k]) => /^(fh|td)_/.test(k)));
+// Past falls are carried over between runs, so a stock that left the list is dropped here.
+const entries = Object.fromEntries([...store].filter(([k]) => /^(fh|td)_/.test(k)
+  && (!k.startsWith('td_falls_') || [...symbols, 'SPY'].includes(k.slice('td_falls_'.length)))));
 const json = JSON.stringify({ generatedAt, mode, entries });
 if (json.includes(fhKey) || (tdKey && json.includes(tdKey))) throw new Error('API key leaked into snapshot — aborting');
 writeFileSync(OUT, json);

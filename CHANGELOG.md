@@ -2,6 +2,12 @@
 
 All notable changes to the Stock Analysis Dashboard. Newest first. The version badge in the app header is read from `package.json`: the minor number moves for each feature round, and patch releases don't change the badge.
 
+## v0.38.1 (2026-12-25): cleanup
+
+- **"Clear API cache" clears only the cache.** It also deleted edited AI prompts, the ETF list, chart drawings, notification and auto-refresh settings. All of those now stay.
+- **Old data is removed on load**: daily prices saved at an older length and leftovers of removed features.
+- Unused tooltips and an unused icon file are gone.
+
 ## v0.38 (2026-12-25): how many bets, and against what
 
 - **"Your list"**, next to the scans, says how many separate bets the watchlist really is, what it does on days the market falls, and which stock each one moves with. It remembers, in this browser, how the number changed when you added or removed stocks, and how much the market moved it on its own. Nothing extra is downloaded for it.

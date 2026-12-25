@@ -28,19 +28,37 @@ const NOW = Date.now();
 const entry = (data, ageMs = 0) => JSON.stringify({ data, ts: NOW - ageMs });
 
 // Imported after the stub is in place (finnhub reads localStorage at module load).
-const { pruneOrphanedCache, evictStaleCache, parseFearGreed, setNetworkEnabled, fetchMarketContext } = await import('../src/lib/api/finnhub.svelte.js');
+const { clearApiCache, pruneOrphanedCache, evictStaleCache, parseFearGreed, setNetworkEnabled, fetchMarketContext } = await import('../src/lib/api/finnhub.svelte.js');
 
 beforeEach(() => { localStorage.clear(); });
 
+describe('clearApiCache', () => {
+  it('clears what the APIs can give back, never what the person made', () => {
+    const cache = ['fh_quote_AAPL', 'td_ts_1day_AAPL_1day_400', 'td_falls_AAPL', 'fred_DGS10', 'dashboard_supplement', 'dashboard_snapshot'];
+    const own = ['watchlist', 'watchlist_defaults', 'etfList', 'promptTemplates', 'promptDefault', 'chart_drawings_AAPL', 'note_AAPL', 'notifyEnabled', 'autoRefreshInterval',
+      'finnhub_api_key', 'twelvedata_api_key', 'fred_api_key', 'sv_AAPL', 'sm_XLK', 'companyLog', 'scoreBadges', 'listLog', 'lastRefreshed'];
+    for (const k of [...cache, ...own]) localStorage.setItem(k, 'x');
+    expect(clearApiCache()).toBe(cache.length);
+    for (const k of cache) expect(localStorage.getItem(k)).toBeNull();
+    for (const k of own) expect(localStorage.getItem(k)).toBe('x');
+  });
+});
+
 describe('pruneOrphanedCache', () => {
+  it('drops leftovers of removed features and daily prices saved at an older length', () => {
+    for (const k of ['td_ts_1day_AAPL_1day_250', 'td_tdquote_AAPL', 'notifySeen', 'td_ts_1day_AAPL_1day_400', 'td_ts_1h_AAPL_1h_120', 'papertrades', 'note_AAPL']) localStorage.setItem(k, entry([1]));
+    expect(pruneOrphanedCache(['AAPL'])).toBe(3);
+    for (const k of ['td_ts_1day_AAPL_1day_400', 'td_ts_1h_AAPL_1h_120', 'papertrades', 'note_AAPL']) expect(localStorage.getItem(k)).not.toBeNull();
+  });
+
   it('removes per-symbol caches for untracked symbols, keeps tracked ones', () => {
-    localStorage.setItem('td_ts_1day_AAPL_1day_250', entry([1]));
+    localStorage.setItem('td_ts_1day_AAPL_1day_400', entry([1]));
     localStorage.setItem('fh_fundamentals_TSLA', entry({ x: 1 }));
     localStorage.setItem('fh_quote_MSFT', entry({ c: 1 }));
 
     const removed = pruneOrphanedCache(['AAPL']); // TSLA + MSFT dropped from watchlist
 
-    expect(localStorage.getItem('td_ts_1day_AAPL_1day_250')).not.toBeNull();
+    expect(localStorage.getItem('td_ts_1day_AAPL_1day_400')).not.toBeNull();
     expect(localStorage.getItem('fh_fundamentals_TSLA')).toBeNull();
     expect(localStorage.getItem('fh_quote_MSFT')).toBeNull();
     expect(removed).toBe(2);
@@ -112,14 +130,14 @@ describe('offline (snapshot) market context', () => {
 
 describe('evictStaleCache', () => {
   it('deletes entries past their TTL and keeps fresh ones', () => {
-    localStorage.setItem('td_ts_1day_AAPL_1day_250', entry([1], 2 * 86400_000)); // 2d old, ttl 24h → stale
+    localStorage.setItem('td_ts_1day_AAPL_1day_400', entry([1], 2 * 86400_000)); // 2d old, ttl 24h → stale
     localStorage.setItem('fh_fundamentals_AAPL', entry({ x: 1 }, 3600_000));      // 1h old, ttl 7d → fresh
     localStorage.setItem('fh_quote_AAPL', entry({ c: 1 }, 2 * 3600_000));         // 2h old, grace 1h → stale
 
     const freed = evictStaleCache();
 
     expect(freed).toBe(2);
-    expect(localStorage.getItem('td_ts_1day_AAPL_1day_250')).toBeNull();
+    expect(localStorage.getItem('td_ts_1day_AAPL_1day_400')).toBeNull();
     expect(localStorage.getItem('fh_quote_AAPL')).toBeNull();
     expect(localStorage.getItem('fh_fundamentals_AAPL')).not.toBeNull();
   });

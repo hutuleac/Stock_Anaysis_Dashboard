@@ -210,19 +210,6 @@ export const TIPS = {
     why: 'An inverted yield curve has preceded every US recession since 1970, and rising rates compress the P/E multiples that momentum trades depend on. These move monthly — this is regime context, not a timing signal.',
   },
 
-  btcRisk: {
-    title: 'BTC Risk Appetite',
-    subtitle: 'Bitcoin 24h Change (Binance)',
-    category: 'Market Context',
-    description: 'Crypto reacts to risk sentiment faster than equities — no market hours, no circuit breakers. A sharp BTC move often front-runs the same move in risk assets like growth stocks. Informational only; does not feed the score.',
-    levels: [
-      { range: '> +1.5%', label: 'Risk-On',  color: C.green, desc: 'Speculative appetite flowing in — supportive backdrop for growth and momentum longs.' },
-      { range: '±1.5%',   label: 'Neutral',  color: C.dim,   desc: 'No strong risk signal from crypto. Equity-specific factors dominate.' },
-      { range: '< -1.5%', label: 'Risk-Off', color: C.red,   desc: 'Speculative capital retreating — early warning for high-beta equities, tighten stops.' },
-    ],
-    why: 'BTC trades 24/7, so it prices weekend news and sentiment shifts before the equity open. Thresholds are ±1.5% (vs ±0.5% for SPY) because BTC is roughly 3x as volatile.',
-  },
-
   fearGreed: {
     title: 'Fear & Greed Index',
     subtitle: 'CNN Market Sentiment Score (0–100)',
@@ -516,18 +503,6 @@ export const TIPS = {
     why: 'It helps you choose what to read first. Open the row to see where the points come from.',
   },
 
-  topSetups: {
-    title: 'Top Setups',
-    subtitle: 'Highest-Scoring Actionable Tickers',
-    category: 'Morning Brief',
-    description: 'The top 3 tickers from your watchlist with composite score ≥ 55, sorted by score.',
-    levels: [
-      { range: 'Score ≥ 72', label: 'Prime',  color: C.green, desc: 'High-conviction setup — broad signal alignment. Best candidates for full-size position.' },
-      { range: '55–72',      label: 'Watch',  color: C.amber, desc: 'Favorable but not at full strength. Monitor for an entry trigger or wait for confirmation.' },
-    ],
-    why: 'Your daily shortlist. Focus on the top 1–2 setups rather than spreading attention across all tickers. A score of 72+ with HIGH conviction is rare — treat it as a priority.',
-  },
-
   setupRadar: {
     title: 'Setup Radar',
     subtitle: 'Early Entries in Great Stocks',
@@ -683,57 +658,6 @@ export const TIPS = {
       { range: '#8+',   label: 'Lower',     color: C.amber, desc: 'Outperforming SPY but lower in the pack — setup must be strong to justify entry.' },
     ],
     why: 'Institutions buy the leaders. Pairing an early entry setup with a top-RS stock maximises the probability of catching an institutional trend already in motion.',
-  },
-
-  earningsSoon: {
-    title: 'Earnings Soon',
-    subtitle: 'Reports Within 7 Days',
-    category: 'Morning Brief',
-    description: 'Tickers with earnings reports within the next 7 days. Earnings cause sharp unpredictable price gaps — standard technical setups do not apply around the event.',
-    levels: [
-      { range: 'Today / 1d', label: 'Imminent', color: C.red,    desc: 'Report within 24 hours. Do NOT open new positions. Existing positions: close or hedge.' },
-      { range: '2–4 days',   label: 'Warning',  color: C.amber,  desc: 'Days away — reduce size or tighten stops. The setup thesis may be invalidated by the print.' },
-      { range: '5–7 days',   label: 'Caution',  color: C.amber,  desc: 'Within the week. Plan your earnings strategy: hold, reduce, or exit before the event.' },
-    ],
-    why: 'Options markets price in the expected move for each ticker at earnings. Holding through earnings unhedged is speculation, not a technical trade. Know your risk before the event.',
-  },
-
-  bigMovers: {
-    title: 'Big Movers Today',
-    subtitle: 'Watchlist Tickers Moving ≥ 3%',
-    category: 'Morning Brief',
-    description: 'Tickers from your watchlist moving ±3% or more intraday. Large moves signal news events, breakouts, or breakdowns that may invalidate the current thesis.',
-    levels: [
-      { range: '≥ +5%',      label: 'Gap up',   color: C.green,  desc: 'Strong upside — confirm on volume. May mark a breakout or catalyst. Re-evaluate entry levels.' },
-      { range: '+3% to +5%', label: 'Up',        color: C.green,  desc: 'Significant gain. Check if near key resistance before chasing the move.' },
-      { range: '-3% to -5%', label: 'Down',      color: C.red,    desc: 'Significant decline — check if stop levels are threatened.' },
-      { range: '≤ -5%',      label: 'Gap down',  color: C.red,    desc: 'Sharp sell-off — investigate the cause. May signal a breakdown or a buying opportunity.' },
-    ],
-    why: 'Moves above 3% often accompany news, earnings surprises, or sector rotation. A gap up on high volume can start a sustained move; a gap down may fully invalidate the setup.',
-  },
-
-  sectorLeaders: {
-    title: 'Sector Leaders',
-    subtitle: 'Best-Performing Sector ETFs Today',
-    category: 'Market Context',
-    description: 'The two best-performing sector ETFs (XLK, XLF, XLV…) by daily % change. Sector leadership shows where institutional money is rotating today.',
-    levels: [
-      { range: '> +1%',        label: 'Strong',  color: C.green, desc: 'Sector firmly outperforming. Setups in this sector get a systemic tailwind today.' },
-      { range: '+0.3% to +1%', label: 'Mild',    color: C.amber, desc: 'Modest leadership — some interest but no conviction flow yet.' },
-    ],
-    why: 'Trading a stock in the leading sector gives you both individual and sector tailwinds. Sector rotation often precedes broad index moves by 1–2 sessions.',
-  },
-
-  sectorLaggards: {
-    title: 'Sector Laggards',
-    subtitle: 'Worst-Performing Sector ETFs Today',
-    category: 'Market Context',
-    description: 'The two worst-performing sector ETFs today. Stocks within lagging sectors face a dual headwind: broad market selling plus sector-specific distribution.',
-    levels: [
-      { range: '< -1%',         label: 'Weak',     color: C.red,    desc: 'Sector actively sold.' },
-      { range: '-0.3% to -1%',  label: 'Lagging',  color: C.orange, desc: 'Mild underperformance. Sector not in favor right now.' },
-    ],
-    why: 'Even the best individual setup gets dragged down when its sector is under distribution. Check whether your watchlist tickers belong to today\'s lagging sectors before committing capital.',
   },
 
   breadth: {
@@ -1018,7 +942,6 @@ export const TIPS = {
     ],
     why: 'On its own this only measures distance moved, not whether the selling is done — pair it with Oversold and Turn. Oversold and Turn both remember the last 3 weeks: on a weekly chart the low and the MACD turn are weeks apart.',
   },
-
 
   etfOverboughtComp: {
     title: 'Overbought',
