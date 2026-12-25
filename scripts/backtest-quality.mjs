@@ -65,7 +65,8 @@ export function shuffleTest(excess, picks, runs = 1000, rand = mulberry(7)) {
   return { real, p: (above + 1) / (runs + 1) };
 }
 
-export function replayQuality(data, edgar, symbols) {
+// visit: called with every stock and date that has usable statements (backtest-score.mjs).
+export function replayQuality(data, edgar, symbols, visit) {
   const spy = data.SPY, ends = resampleWeekly(spy).t.slice(1).map(t => spy.t.indexOf(t) - 1).filter(i => iso(spy.t[i]) >= START && i >= 399);
   const dates = ends.filter((_, k) => k % 4 === 0), hits = {}, excess = {}, raw = {}, own = {};
   const index = Object.fromEntries(symbols.map(s => [s, new Map(data[s].t.map((t, i) => [t, i]))]));
@@ -86,6 +87,7 @@ export function replayQuality(data, edgar, symbols) {
       const daily = sliceTo(c, i);
       const timing = computeTimingScore({ dailyCandles: daily, weeklyCandles: resampleWeekly(daily), marketContext: ctx }).total;
       const quality = q.label === 'INSUFFICIENT_DATA' ? null : Math.round(q.total / 0.9);
+      visit?.({ s, d, daily, spyCut, volProxy, spyDowntrend: ctx.spyDowntrend, metric: v.metric, quality });
       for (const r of rulesFor({ quality, ...v, timing })) (hits[r] ??= []).push([s, d]);
     }
   });

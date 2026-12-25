@@ -147,7 +147,7 @@ src/lib/
     etflist.svelte.js       — UCITS ETF catalog (+US proxy mapping) + proxy candle data
     prompts.svelte.js       — AI prompt templates (localStorage, seeded from DEFAULT_TEMPLATES)
     tooltip.svelte.js
-tests/                — 34 files, 641 tests (~1s). One test file per lib module, same basename.
+tests/                — 35 files, 643 tests (~1s). One test file per lib module, same basename.
 ```
 
 ## Scoring engine (scoring.js)
@@ -241,6 +241,8 @@ Each proxy also carries display-only `indicators { trendState, wRsi, rangePos52w
 **Backtest (`scripts/backtest.mjs`, `npm run backtest`, v0.32.4):** local only. Replays setups (readiness as shown, via `tickerSetups`, plus the 3m-RS leaders gate), Timing Score and ETF entry/exit week by week on ~10y of daily bars, each week seeing only the live `TD_DAILY_BARS` window, entry on the next close. Groups: the watchlist, the Dow 30 of January 2016 (control without hindsight) and the ETF proxies. Edge is measured against the same ticker's average week; p comes from sliding all signals together in time. Key in `.env.local`; data and `report.md` in `.backtest.local/` (git-ignored, never publish). Not covered: revenue/PEG gates, Quality, news, F&G (Timing falls back to volatility). Re-run with `-- --cached` after changing an engine, and before claiming a signal works.
 
 **Fundamentals backtest (`scripts/backtest-quality.mjs` + `scripts/edgar.mjs`, `npm run backtest:quality`, v0.33.1):** local only, same `.backtest.local/`. `edgar.mjs` turns SEC company facts into the Finnhub metric shape as known on a past date (rows count from `filed`; TTM = annual + YTD − prior YTD; per-share figures adjusted by the hand-kept `SPLITS` table — **a new split in a tested ticker must be added there**; `OLD_CIK` for re-registered companies). Every 4 weeks since 2016 each rule's stocks are compared with the group average on the same date (S&P 100 of Jan 2016, and the watchlist); p comes from shuffling tickers. Checked against live on Dec 23 2026: all 14 watchlist names on the same side of the Quality 60 gate. Not reproducible from EDGAR: earnings beats (Quality is rescaled from 90 points) and Finnhub's forward-looking `pegTTM`. Outcome: no rule that picks cheap or high-quality names beat the average reliably.
+
+**Main score backtest (`scripts/backtest-score.mjs`, `npm run backtest:score`):** local only, no network, on the data `backtest:quality` downloaded. Runs the real `computeScore` through `replayQuality`'s `visit` hook and compares the top and bottom fifth by score, each badge band, and the score without PEG/P/E or without Quality. Sentiment stays at 50 (no news, sector or macro history), so bands are approximate; read the fifths first. Report: `.backtest.local/report-score.md`. Outcome: a high score did not beat the group average, so describe it as a summary of the company, never as a forecast. Don't tune weights on this one sample.
 
 In the browser (prod only), `seedSnapshot` writes the entries that are newer than this browser's own. Then `handleRefresh({ offline: true })` recomputes every panel with `setNetworkEnabled(false)`: fetchers resolve from cache, quotes come back `stale` from the snapshot, and nothing is spent. That works **with no API keys**: it replaces demo mode whenever a snapshot exists. The header shows "Intraday/Close snapshot · <date time>", amber ⚠ past 4 days; Refresh (keys required) is the live path and clears the label. Offline runs skip `storeScoreSnapshot` (reloads would stack duplicates). F&G and BTC honour `setNetworkEnabled(false)` too — a snapshot view stays on the snapshot's clock. `pruneOrphanedCache` always keeps the sector ETFs (`ALL_SECTOR_ETFS`): it runs while the offline pass is suspended on its first `await`, and once deleted the seeded XLK…XLC quotes before `fetchMarketContext` read them. Sector momentum (`sm_<ETF>`) stores one sample per trading day keyed on the quote's `t`. The snapshot is skipped if this browser refreshed live after it was generated. Tickers not in `watchlist.json` need browser keys. `PriceChart` routes daily timeframes through `fetchTimeSeries` even without a TD key (the seeded cache has them); only intraday (1h) needs a live TD key.
 
@@ -370,7 +372,7 @@ Shown when no API key is set. It used to be static quote/metric literals only, w
 ```bash
 npm install
 npm run dev       # http://localhost:5173
-npm test          # 641 unit tests, ~1s
+npm test          # 643 unit tests, ~1s
 npm run build     # production build → dist/
 npx vite preview --base /Stock_Anaysis_Dashboard/   # prod preview (snapshot path is prod-only); without --base the JS 404s — vite.config sets base for `build` only
 ```

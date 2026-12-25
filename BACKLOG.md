@@ -36,6 +36,7 @@ Forward-looking work only. Shipped features live in the README changelog; curren
 
 ### 4. STRONG_LONG threshold review
 - v0.30's fundamentals-led score puts 6 of 14 watchlist names at STRONG_LONG (≥ 72). Raising the band to 77 would leave 4 (NVDA, LLY, CRDO, GOOGL). One line in `BADGE_BANDS`; decide after a few weeks of live readings.
+- `npm run backtest:score` (Dec 2026) found no edge for the top band, so moving the cut-off changes how many names show STRONG, not how good the pick is.
 
 ### 5. Encrypted snapshot
 - Encrypt `snapshot.json` in the deploy job (AES-GCM, key derived from a passphrase kept as a repo secret); the browser asks for the passphrase once per device and decrypts before `seedSnapshot`. Without it, visitors get demo mode instead of real data.
