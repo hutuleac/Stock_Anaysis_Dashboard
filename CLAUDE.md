@@ -152,7 +152,7 @@ src/lib/
     etflist.svelte.js       — UCITS ETF catalog (+US proxy mapping) + proxy candle data
     prompts.svelte.js       — AI prompt templates (localStorage, seeded from DEFAULT_TEMPLATES)
     tooltip.svelte.js
-tests/                — 41 files, 679 tests (~1s). One test file per lib module, same basename.
+tests/                — 41 files, 680 tests (~1s). One test file per lib module, same basename.
 ```
 
 ## Scoring engine (scoring.js)
@@ -385,7 +385,7 @@ Shown when no API key is set. It used to be static quote/metric literals only, w
 ```bash
 npm install
 npm run dev       # http://localhost:5173
-npm test          # 679 unit tests, ~1s
+npm test          # 680 unit tests, ~1s
 npm run build     # production build → dist/
 npx vite preview --base /Stock_Anaysis_Dashboard/   # prod preview (snapshot path is prod-only); without --base the JS 404s — vite.config sets base for `build` only
 ```
@@ -394,6 +394,6 @@ Vitest is scoped to `tests/**` in vite.config.js — do not remove that `include
 
 ## What's next (BACKLOG.md)
 
-Open queue: **#1 Gemini inline analysis** (new outbound call, opt-in) · **#2 test Quality / PEG on the archive** (needs 6–12 months of data) · **#3 valuation vs history into the Long-Term status** · **#4 STRONG_LONG threshold review** · **#5 encrypted snapshot**. Details and costs in `BACKLOG.md`.
+Open queue: **#1 Gemini inline analysis** (new outbound call, opt-in) · **#2 test news and analyst signals** (the watchlist-only archive is too small to prove anything; needs a one-off local news download) · **#3 encrypted snapshot**. Valuation in the Long-Term status and a higher STRONG cut-off were replayed and rejected in Dec 2026. Details in `BACKLOG.md`.
 
 `BACKLOG.md` also carries the parked/rejected decisions and the per-iteration rules: one feature = one branch = one PR, zero new API calls by default, display-only unless agreed, tests gate the merge.

@@ -64,6 +64,15 @@ describe('quality backtest', () => {
     expect(rulesFor({ ...s, quality: 59 })).not.toContain('Cheap quality');
   });
 
+  it('splits the long-term status by P/E against its own median', () => {
+    const at = (peTTM, timing) => rulesFor({ quality: 70, timing, metric: { peTTM }, valuationHistory: { pe: Array.from({ length: 16 }, (_, i) => ({ period: next('2016-03-31', i * 91), v: 20 })), ps: [] } }).filter(r => /^(ACC|WATCHLIST)/.test(r));
+    expect(at(26, 70)).toEqual(['ACCUMULATE (Timing 70+, Quality 60+)', 'ACCUMULATE, P/E 30%+ above']);
+    expect(at(25, 70)).toEqual(['ACCUMULATE (Timing 70+, Quality 60+)', 'ACCUMULATE, P/E under 30% above']);
+    expect(at(17, 50)).toEqual(['WATCHLIST (Timing 50-69, Quality 60+)', 'WATCHLIST, P/E 15%+ below']);
+    expect(at(18, 69)).toEqual(['WATCHLIST (Timing 50-69, Quality 60+)', 'WATCHLIST, P/E not below']);
+    expect(at(17, 49)).toEqual([]);
+  });
+
   it('the shuffle test spots stocks that keep winning, not a random pick', () => {
     const names = Array.from({ length: 30 }, (_, i) => `S${i}`), dates = [...Array(20).keys()];
     const excess = Object.fromEntries(names.map((n, i) => [n, dates.map(d => (i < 5 ? 5 : -1) + Math.sin(i * 7 + d))]));

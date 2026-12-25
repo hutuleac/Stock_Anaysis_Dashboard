@@ -44,6 +44,9 @@ export function rulesFor({ quality, metric, valuationHistory, timing }) {
   if (peg != null) out.push(peg <= 1 ? 'PEG 1 or less' : peg > 3 ? 'PEG over 3' : 'PEG 1-3');
   if (pe && good && pe.pct <= -15 && !(v.ps?.pct >= 15)) out.push('Cheap quality'); // P/S must not say the opposite
   if (timing >= 70) out.push(good ? 'ACCUMULATE (Timing 70+, Quality 60+)' : 'Timing 70+, Quality under 60');
+  // Should P/E against its own history move the long-term status? (demote at 30%+ above, promote at 15%+ below)
+  if (good && timing >= 70 && pe) out.push(`ACCUMULATE, P/E ${pe.pct >= 30 ? '30%+ above' : 'under 30% above'}`);
+  if (good && timing >= 50 && timing < 70) out.push('WATCHLIST (Timing 50-69, Quality 60+)', ...(pe ? [`WATCHLIST, P/E ${pe.pct <= -15 ? '15%+ below' : 'not below'}`] : []));
   return out;
 }
 
