@@ -2,6 +2,13 @@
 
 All notable changes to the Stock Analysis Dashboard. Newest first. The version badge in the app header is read from `package.json`: the minor number moves for each feature round, and patch releases don't change the badge.
 
+## v0.37.1 (2026-12-25): a second opinion on the risks
+
+- **"Copy for AI" carries the risk notes**: every note that applies (the screen shows only the main one), the past falls and the latest quarter against a year ago. All four stock prompts ask the AI to check each note against current sources and say confirmed, not confirmed or unclear.
+- **When the P/E is far below usual**, Deep Dive and Risk Check ask why: one-off gains, profit at a peak, lower estimates or guidance.
+- **"Rank watchlist with AI"** lists each stock's risks and worst fall.
+- Prompts you edited keep your text. They still get the new data lines; reset one in Settings to get the new questions.
+
 ## v0.37 (2026-12-25): know the risk first
 
 - **"Cheap, maybe for a reason"** shows as the main risk when a stock's P/E is 25% or more below its own five-year median. On ten years of company filings, profit fell in the year after such a low P/E far more often than for other stocks.

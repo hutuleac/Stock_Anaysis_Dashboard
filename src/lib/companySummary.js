@@ -18,16 +18,22 @@ function qualityParts(q, word, test) {
 const strongParts = (q) => qualityParts(q, 'strong', r => r >= 0.8);
 const weakParts = (q) => qualityParts(q, 'weak', r => r < 0.4);
 
-// Business problems first, then price. The first one that applies wins.
-function mainRisk({ m, q, eps, rev, val, price, ema200 }) {
-  if (num(m.epsTTM) !== null && m.epsTTM <= 0) return ['Losing money', 'over the last 12 months'];
-  if (rev !== null && rev < 0) return ['Revenue is shrinking', `down ${pct(-rev).slice(1)} over the last 12 months`];
-  if (eps !== null && eps < -10) return ['Profit is falling', `EPS down ${pct(-eps).slice(1)} over the last 12 months`];
-  if (q?.total != null && q.total < QUALITY_GATE) return [`Quality is below ${QUALITY_GATE}`, weakParts(q)];
-  if (val?.pe?.pct <= LOW_PE_PCT) return ['Cheap, maybe for a reason', `P/E ${val.pe.now.toFixed(1)}, usually ${val.pe.median}. In our test, profit often fell in the year after a P/E this low`];
-  if (val?.pe?.pct >= 50) return ['Priced well above usual', `P/E ${val.pe.now.toFixed(1)}, usually ${val.pe.median}`];
-  if (price !== null && ema200 && price < ema200 * 0.9) return ['Long-term trend is down', `price is ${Math.round((1 - price / ema200) * 100)}% below its 200-day average`];
-  return eps === null && rev === null && !q ? null : ['None flagged', 'by the data we have'];
+// Every risk that applies, business problems first, then price. The summary shows the first
+// one, the AI export all of them. Null when there is nothing to judge by.
+export function riskNotes(data) {
+  const m = data?.metrics?.data?.metric ?? {}, q = data?.qualityScore?.total != null ? data.qualityScore : null;
+  const eps = num(m.epsGrowthTTMYoy), rev = num(m.revenueGrowthTTMYoy);
+  const val = valuationVsHistory(m, data?.metrics?.data?.valuationHistory);
+  const price = num(data?.quote?.data?.c), ema200 = num(data?.indicators?.ema200);
+  const out = [];
+  if (num(m.epsTTM) !== null && m.epsTTM <= 0) out.push(['Losing money', 'over the last 12 months']);
+  if (rev !== null && rev < 0) out.push(['Revenue is shrinking', `down ${pct(-rev).slice(1)} over the last 12 months`]);
+  if (eps !== null && eps < -10) out.push(['Profit is falling', `EPS down ${pct(-eps).slice(1)} over the last 12 months`]);
+  if (q?.total != null && q.total < QUALITY_GATE) out.push([`Quality is below ${QUALITY_GATE}`, weakParts(q)]);
+  if (val?.pe?.pct <= LOW_PE_PCT) out.push(['Cheap, maybe for a reason', `P/E ${val.pe.now.toFixed(1)}, usually ${val.pe.median}. In our test, profit often fell in the year after a P/E this low`]);
+  if (val?.pe?.pct >= 50) out.push(['Priced well above usual', `P/E ${val.pe.now.toFixed(1)}, usually ${val.pe.median}`]);
+  if (price !== null && ema200 && price < ema200 * 0.9) out.push(['Long-term trend is down', `price is ${Math.round((1 - price / ema200) * 100)}% below its 200-day average`]);
+  return !out.length && eps === null && rev === null && !q ? null : out;
 }
 
 const month = (d) => new Date(d).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
@@ -36,7 +42,7 @@ function howLong(a, b) {
   return m < 24 ? `${m} month${m > 1 ? 's' : ''}` : `${(m / 12).toFixed(1).replace('.0', '')} years`;
 }
 // "−66% at worst" / "Nov 2021 to Oct 2022, back at its high after 19 months. 9 falls of 30%+ in 20 years"
-function pastFallsRow({ worst: w, big, years }) {
+export function pastFallsRow({ worst: w, big, years }) {
   const span = years < 2 ? `${Math.round(years * 12)} months` : `${Math.round(years)} years`;
   return [`−${w.pct}% at worst`, `${month(w.high)} to ${month(w.low)}, ${w.back ? `back at its high after ${howLong(w.high, w.back)}` : 'not back at that high yet'}. ${big || 'No'} fall${big === 1 ? '' : 's'} of ${BIG_FALL}%+ in ${span}`];
 }
@@ -59,7 +65,8 @@ export function companySummary(data) {
   const growth = eps !== null
     ? [`EPS ${pct(eps)}`, `${rev !== null ? `revenue ${pct(rev)}, ` : ''}last 12 months`]
     : rev !== null ? [`Revenue ${pct(rev)}`, 'last 12 months'] : null;
-  const risk = mainRisk({ m, q, eps, rev, val, price, ema200: num(data.indicators?.ema200) });
+  const risks = riskNotes(data);
+  const risk = risks && (risks[0] ?? ['None flagged', 'by the data we have']);
 
   const row = (label, pair, tone) => ({ label, value: pair?.[0] ?? 'n/a', detail: pair?.[1] ?? '', tone: pair ? tone : 'none' });
   return {
