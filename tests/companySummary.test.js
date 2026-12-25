@@ -18,7 +18,7 @@ describe('companySummary', () => {
       ['Quality', '84 / 100', 'strong profit, balance sheet, results vs estimates'],
       ['Valuation', 'P/E 15.0', 'usually 50'],
       ['Growth', 'EPS +131%', 'revenue +93%, last 12 months'],
-      ['Main risk', 'Long-term trend is down', 'price is 25% below its 200-day average'],
+      ['Main risk', 'Cheap, maybe for a reason', 'P/E 15.0, usually 50. In our test, profit often fell in the year after a P/E this low'],
     ]);
   });
 
@@ -45,8 +45,22 @@ describe('companySummary', () => {
     expect(row(co({ peTTM: 80, ema200: 140 }), 'Main risk')).toMatchObject({ value: 'Priced well above usual', detail: 'P/E 80.0, usually 50' });
   });
 
+  it('flags a P/E 25% or more below its usual level, after the business problems', () => {
+    expect(row(co({ peTTM: 37.5 }), 'Main risk').value).toBe('Cheap, maybe for a reason'); // 50 − 25%
+    expect(row(co({ peTTM: 38 }), 'Main risk')).toMatchObject({ value: 'Long-term trend is down', detail: 'price is 25% below its 200-day average' });
+    expect(row(co({ revenueGrowthTTMYoy: -4 }), 'Main risk').value).toBe('Revenue is shrinking');
+  });
+
+  it('shows past falls only when we have them', () => {
+    const falls = { from: '2006-12-26', years: 20, big: 9, worst: { pct: 66, high: '2021-11-29', low: '2022-10-14', back: '2023-05-25' } };
+    expect(row({ ...co(), pastFalls: falls }, 'Past falls')).toMatchObject({ value: '−66% at worst', detail: 'Nov 2021 to Oct 2022, back at its high after 18 months. 9 falls of 30%+ in 20 years', tone: 'neutral' });
+    const young = { ...falls, years: 1.8, big: 0, worst: { ...falls.worst, back: null } };
+    expect(row({ ...co(), pastFalls: young }, 'Past falls').detail).toBe('Nov 2021 to Oct 2022, not back at that high yet. No falls of 30%+ in 22 months');
+    expect(row(co(), 'Past falls')).toBeUndefined();
+  });
+
   it('does not invent a risk', () => {
-    expect(row(co({ ema200: 140 }), 'Main risk')).toMatchObject({ value: 'None flagged', detail: 'by the data we have' });
+    expect(row(co({ peTTM: 48, ema200: 140 }), 'Main risk')).toMatchObject({ value: 'None flagged', detail: 'by the data we have' });
   });
 
   it('reads a price at or above the stored high as near it, and survives no data', () => {

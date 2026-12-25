@@ -1,9 +1,10 @@
-// The first thing an opened row says: one sentence and four facts (quality,
-// valuation, growth, main risk). Pure, built only from data already loaded.
+// The first thing an opened row says: one sentence and the facts (quality,
+// valuation, growth, main risk, past falls). Pure, built only from data already loaded.
 // It describes the company; it never says buy, sell or wait.
 import { QUALITY_GATE } from './longTermSetup.js';
+import { BIG_FALL } from './pastFalls.js';
 import { qualityChips, qualityTone } from './longTermIndicators.js';
-import { trailingPE, valuationVsHistory } from './valuation.js';
+import { LOW_PE_PCT, trailingPE, valuationVsHistory } from './valuation.js';
 
 const PART = { profitability: 'profit', cashFlow: 'cash flow', balanceSheet: 'balance sheet', shareholderReturn: 'shareholder payout', earningsQuality: 'results vs estimates' };
 const num = (v) => (Number.isFinite(v) ? v : null);
@@ -23,9 +24,21 @@ function mainRisk({ m, q, eps, rev, val, price, ema200 }) {
   if (rev !== null && rev < 0) return ['Revenue is shrinking', `down ${pct(-rev).slice(1)} over the last 12 months`];
   if (eps !== null && eps < -10) return ['Profit is falling', `EPS down ${pct(-eps).slice(1)} over the last 12 months`];
   if (q?.total != null && q.total < QUALITY_GATE) return [`Quality is below ${QUALITY_GATE}`, weakParts(q)];
+  if (val?.pe?.pct <= LOW_PE_PCT) return ['Cheap, maybe for a reason', `P/E ${val.pe.now.toFixed(1)}, usually ${val.pe.median}. In our test, profit often fell in the year after a P/E this low`];
   if (val?.pe?.pct >= 50) return ['Priced well above usual', `P/E ${val.pe.now.toFixed(1)}, usually ${val.pe.median}`];
   if (price !== null && ema200 && price < ema200 * 0.9) return ['Long-term trend is down', `price is ${Math.round((1 - price / ema200) * 100)}% below its 200-day average`];
   return eps === null && rev === null && !q ? null : ['None flagged', 'by the data we have'];
+}
+
+const month = (d) => new Date(d).toLocaleDateString('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' });
+function howLong(a, b) {
+  const m = Math.max(1, Math.round((Date.parse(b) - Date.parse(a)) / (30.44 * 864e5)));
+  return m < 24 ? `${m} month${m > 1 ? 's' : ''}` : `${(m / 12).toFixed(1).replace('.0', '')} years`;
+}
+// "−66% at worst" / "Nov 2021 to Oct 2022, back at its high after 19 months. 9 falls of 30%+ in 20 years"
+function pastFallsRow({ worst: w, big, years }) {
+  const span = years < 2 ? `${Math.round(years * 12)} months` : `${Math.round(years)} years`;
+  return [`−${w.pct}% at worst`, `${month(w.high)} to ${month(w.low)}, ${w.back ? `back at its high after ${howLong(w.high, w.back)}` : 'not back at that high yet'}. ${big || 'No'} fall${big === 1 ? '' : 's'} of ${BIG_FALL}%+ in ${span}`];
 }
 
 export function companySummary(data) {
@@ -56,6 +69,7 @@ export function companySummary(data) {
       row('Valuation', valuation, 'neutral'),
       row('Growth', growth, (eps ?? 0) < 0 || (rev ?? 0) < 0 ? 'caution' : 'neutral'),
       row('Main risk', risk, risk?.[0] === 'None flagged' ? 'neutral' : 'caution'),
+      ...(data.pastFalls ? [row('Past falls', pastFallsRow(data.pastFalls), 'neutral')] : []),
     ],
   };
 }

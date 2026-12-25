@@ -32,6 +32,7 @@ const EVICT_TTL = {
   'td_tdquote_':      60,
   'td_ts_1day_':      86400,
   'td_ts_1h_':        900,
+  'td_falls_':        7 * 86400,
 };
 
 const CALL_DELAY_MS = 100;
@@ -133,7 +134,7 @@ export function evictStaleCache() {
 const PRUNE_PREFIXES = [
   'fh_quote_', 'fh_earnings_hist_', 'fh_earnings_', 'fh_fundamentals_', 'fh_news_', 'fh_smart_money_', 'fh_candles_',
   'fh_profile_', 'fh_financials_',
-  'td_tdquote_', 'td_ts_1day_', 'td_ts_1h_', 'sv_',
+  'td_tdquote_', 'td_ts_1day_', 'td_ts_1h_', 'td_falls_', 'sv_',
 ];
 
 // Deletes cached quotes/candles/fundamentals/news + frozen score history for

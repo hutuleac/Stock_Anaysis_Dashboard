@@ -73,3 +73,7 @@ export function valuationVsHistory(metric, history, years = 5) {
   const ps = versus(metric?.psTTM ?? null, history.ps, years);
   return pe || ps ? { pe, ps } : null;
 }
+
+// Far below its own 5-year median: in the backtest (npm run backtest:risk) profit then fell
+// within a year far more often than for other stocks, so it is a warning, not a discount.
+export const LOW_PE_PCT = -25;

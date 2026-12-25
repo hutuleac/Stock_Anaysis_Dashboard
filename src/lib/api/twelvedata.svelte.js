@@ -3,6 +3,7 @@
 // Free tier: 8 credits/min, 800/day.
 
 import { candlesToTdValues } from '../candles.js';
+import { pastFalls } from '../pastFalls.js';
 import { evictStaleCache, isNetworkEnabled } from './finnhub.svelte.js';
 
 const BASE = 'https://api.twelvedata.com';
@@ -10,6 +11,7 @@ const BASE = 'https://api.twelvedata.com';
 const CACHE_TTL = {
   ts_1day: 86400,  // daily candles — 24h
   ts_1h:   900,    // intraday candles — 15 min
+  falls:   7 * 86400, // 20-year fall summary — a week
 };
 
 let tdApiKey = $state('');
@@ -150,4 +152,17 @@ export async function fetchTimeSeries(symbol, interval, outputsize, { priority =
     if (!json.values?.length) throw new Error('No candle data');
     return json.values;
   });
+}
+
+// Up to 20 years of daily closes in one call, kept only as pastFalls()'s few numbers:
+// the raw series would fill the browser's storage.
+export const fetchPastFalls = (symbol) => fetchWithCache('falls', symbol, async () => {
+  const { values } = await fetchTD(`/time_series?symbol=${encodeURIComponent(symbol)}&interval=1day&outputsize=5000&order=ASC`, { priority: true });
+  const out = pastFalls(values?.map(v => v.datetime.slice(0, 10)), values?.map(v => +v.close));
+  if (!out) throw new Error('Not enough history');
+  return out;
+});
+// Whatever is stored, any age: for screens that must not spend a call.
+export function cachedPastFalls(symbol) {
+  try { return JSON.parse(localStorage.getItem(tdCacheKey('falls', symbol))).data ?? null; } catch { return null; }
 }
