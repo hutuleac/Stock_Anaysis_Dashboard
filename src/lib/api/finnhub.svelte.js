@@ -1,5 +1,6 @@
 import { trimValuationSeries } from '../valuation.js';
 import { trimFinancials } from '../qualityScore.js';
+import { TD_DAILY_BARS } from '../candles.js';
 
 const CACHE_TTL = {
   quote: 0,
@@ -29,7 +30,6 @@ const EVICT_TTL = {
   'fh_smart_money_':  CACHE_TTL.smart_money,
   'fh_candles_':      CACHE_TTL.candles,
   'fh_financials_':   CACHE_TTL.financials,
-  'td_tdquote_':      60,
   'td_ts_1day_':      86400,
   'td_ts_1h_':        900,
   'td_falls_':        7 * 86400,
@@ -134,8 +134,22 @@ export function evictStaleCache() {
 const PRUNE_PREFIXES = [
   'fh_quote_', 'fh_earnings_hist_', 'fh_earnings_', 'fh_fundamentals_', 'fh_news_', 'fh_smart_money_', 'fh_candles_',
   'fh_profile_', 'fh_financials_',
-  'td_tdquote_', 'td_ts_1day_', 'td_ts_1h_', 'td_falls_', 'sv_',
+  'td_ts_1day_', 'td_ts_1h_', 'td_falls_', 'sv_',
 ];
+
+// Left behind by features that are gone, and daily prices saved at an older length: nothing
+// reads them. What a person typed (notes, paper trades, alerts) is not ours to delete.
+const DEAD_KEY = /^(td_tdquote_.*|dashboard_snapshot|notifySeen|notifyCheapSeen|alerts_triggered)$/;
+const isDead = (key) => DEAD_KEY.test(key) || (/^td_ts_1day_.+_1day_\d+$/.test(key) && !key.endsWith(`_${TD_DAILY_BARS}`));
+
+// Settings → Clear API cache. Names what is cache instead of what to keep: anything else
+// (watchlists, prompts, chart drawings, settings, history, API keys) stays by default.
+const CACHE_KEY = /^(fh_|td_|fred_(?!api_key$)|dashboard_supplement$)/;
+export function clearApiCache() {
+  const keys = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)).filter(k => CACHE_KEY.test(k) || isDead(k));
+  keys.forEach(k => localStorage.removeItem(k));
+  return keys.length;
+}
 
 // Deletes cached quotes/candles/fundamentals/news + frozen score history for
 // symbols no longer tracked. Called once per app load so localStorage doesn't
@@ -152,6 +166,7 @@ export function pruneOrphanedCache(validSymbols) {
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
       if (!key) continue;
+      if (isDead(key)) { toDelete.push(key); continue; }
       const prefix = PRUNE_PREFIXES.find(p => key.startsWith(p));
       if (!prefix) continue;
       const symbol = key.slice(prefix.length).match(/^([A-Z0-9.]+)/)?.[1];

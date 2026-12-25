@@ -429,8 +429,6 @@
       if (!offline) snapshot = null;
       try { localStorage.setItem('lastRefreshed', String(lastRefreshed.getTime())); } catch { /* noop */ }
 
-      // First remove the old large snapshot key to free quota space.
-      try { localStorage.removeItem('dashboard_snapshot'); } catch { /* noop */ }
       persistSupplement(symbols, results);
     } catch (err) {
       refreshError = err.message;

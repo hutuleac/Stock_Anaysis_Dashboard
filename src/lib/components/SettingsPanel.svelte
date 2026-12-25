@@ -1,5 +1,5 @@
 <script>
-  import { getApiKey, setApiKey, clearStorageFullFlag } from '../api/finnhub.svelte.js';
+  import { getApiKey, setApiKey, clearApiCache, clearStorageFullFlag } from '../api/finnhub.svelte.js';
   import { getTDApiKey, setTDApiKey } from '../api/twelvedata.svelte.js';
   import { getFredApiKey, setFredApiKey } from '../api/fred.js';
   import { getDefaultTickers, addDefaultTicker, removeDefaultTicker, resetDefaultTickers, addTicker } from '../stores/watchlist.svelte.js';
@@ -288,26 +288,15 @@
         <button
           class="px-3 py-1.5 text-xs bg-surface-700 hover:bg-surface-600 text-text-secondary hover:text-danger rounded transition-colors border border-border"
           onclick={() => {
-            const keep = ['watchlist', 'watchlist_defaults', 'finnhub_api_key', 'twelvedata_api_key', 'fred_api_key', 'lastRefreshed', 'companyLog', 'scoreBadges', 'listLog'];
-            // Preserve per-ticker notes, score velocity history and the log of company changes
-            for (let i = 0; i < localStorage.length; i++) {
-              const k = localStorage.key(i);
-              if (k?.startsWith('note_') || k?.startsWith('sv_')) keep.push(k);
-            }
-            const toDelete = [];
-            for (let i = 0; i < localStorage.length; i++) {
-              const k = localStorage.key(i);
-              if (!keep.includes(k)) toDelete.push(k);
-            }
-            toDelete.forEach(k => localStorage.removeItem(k));
+            const n = clearApiCache();
             clearStorageFullFlag();
-            saveMessage = `Cleared ${toDelete.length} cached items`;
+            saveMessage = `Cleared ${n} cached items`;
             setTimeout(() => saveMessage = '', 3000);
           }}
         >
           Clear API cache
         </button>
-        <p class="text-xs text-text-muted">Removes cached quotes, charts, news, and fundamentals. Keeps your watchlist and API keys.</p>
+        <p class="text-xs text-text-muted">Removes cached quotes, charts, news, and fundamentals. Keeps your lists, prompts, chart drawings, history, settings and API keys.</p>
       </div>
     </div>
   </div>
