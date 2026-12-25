@@ -69,14 +69,15 @@ export function shuffleTest(excess, picks, runs = 1000, rand = mulberry(7)) {
 }
 
 // visit: called with every stock and date that has usable statements (backtest-score.mjs).
-export function replayQuality(data, edgar, symbols, visit) {
+// fear: optional Map day → Fear & Greed, for the engines that read it (backtest-fear.mjs).
+export function replayQuality(data, edgar, symbols, visit, fear) {
   const spy = data.SPY, ends = resampleWeekly(spy).t.slice(1).map(t => spy.t.indexOf(t) - 1).filter(i => iso(spy.t[i]) >= START && i >= 399);
   const dates = ends.filter((_, k) => k % 4 === 0), hits = {}, excess = {}, raw = {}, own = {};
   const index = Object.fromEntries(symbols.map(s => [s, new Map(data[s].t.map((t, i) => [t, i]))]));
   const cache = {};
   dates.forEach((si, d) => {
     const day = iso(spy.t[si]), spyCut = sliceTo(spy, si).c, volProxy = realizedVol(spyCut), ema = emaArray(spyCut, 50).at(-1);
-    const ctx = { fearGreed: null, volProxy, spyAboveEma50: spyCut.at(-1) >= ema, spyDowntrend: spyCut.at(-1) < ema, regime: detectMarketRegime({ spyCloses: spyCut, volProxy })?.regime ?? null };
+    const ctx = { fearGreed: fear?.get(day) ?? null, volProxy, spyAboveEma50: spyCut.at(-1) >= ema, spyDowntrend: spyCut.at(-1) < ema, regime: detectMarketRegime({ spyCloses: spyCut, volProxy })?.regime ?? null };
     for (const s of symbols) {
       const i = index[s].get(spy.t[si]); if (!(i >= 251)) continue;
       const c = data[s];
@@ -90,7 +91,7 @@ export function replayQuality(data, edgar, symbols, visit) {
       const daily = sliceTo(c, i);
       const timing = computeTimingScore({ dailyCandles: daily, weeklyCandles: resampleWeekly(daily), marketContext: ctx }).total;
       const quality = q.label === 'INSUFFICIENT_DATA' ? null : Math.round(q.total / 0.9);
-      visit?.({ s, d, daily, spyCut, volProxy, spyDowntrend: ctx.spyDowntrend, metric: v.metric, quality, day, i, f, valuationHistory: v.valuationHistory });
+      visit?.({ s, d, daily, spyCut, volProxy, spyDowntrend: ctx.spyDowntrend, metric: v.metric, quality, timing, day, i, f, valuationHistory: v.valuationHistory });
       for (const r of rulesFor({ quality, ...v, timing })) (hits[r] ??= []).push([s, d]);
     }
   });

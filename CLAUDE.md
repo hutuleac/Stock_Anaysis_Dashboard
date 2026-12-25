@@ -152,7 +152,7 @@ src/lib/
     etflist.svelte.js       — UCITS ETF catalog (+US proxy mapping) + proxy candle data
     prompts.svelte.js       — AI prompt templates (localStorage, seeded from DEFAULT_TEMPLATES)
     tooltip.svelte.js
-tests/                — 41 files, 680 tests (~1s). One test file per lib module, same basename.
+tests/                — 42 files, 684 tests (~1s). One test file per lib module, same basename.
 ```
 
 ## Scoring engine (scoring.js)
@@ -254,6 +254,8 @@ Each proxy also carries display-only `indicators { trendState, wRsi, rangePos52w
 **List and index (v0.38):** `listMoves(series, spy)` works on `cachedDailyCloses` (the engines' own 400-bar cache or the demo series, zero calls); App recomputes it when a refresh ends, because the cache isn't reactive. Bets = n / (1 + (n−1) × average correlation), equal amounts assumed. `updateListLog` keeps one entry per list (edits of one day joined, max 12), written by App only outside demo mode and refreshes; a stock that merely lost its prices never counts as removed, and "Clear cache" keeps the log. `td_falls_<SYM>` also stores `ret` (1/5/10-year price returns, no dividends), and `cachedPastFalls` adds SPY's as `spy`. The close snapshot fetches SPY too and refetches entries without `ret`.
 
 **Waiting is not advice (v0.38):** `scripts/backtest-index.mjs` (`npm run backtest:index`, local, no network) found that holding cash for a 10–30% drop did no better than buying every month. So no text may suggest waiting for a price: say "missing", not "waiting on"; `timingHint` names the next band without a countdown. Don't bring the countdown back.
+
+**Fear & Greed backtest (`scripts/backtest-fear.mjs`, `npm run backtest:fear`):** local only; index history since 2011 from the public whit3rabbit/fear-greed-data set (CNN's own endpoint refuses automated requests). Main question: does SPY do better after extreme fear? It missed its pass mark: a small lift over the next months, gone after a year. The F&G < 30 boost (WATCHLIST → ACCUMULATE), run through `buildLongTermSetup` itself, picked names that did no better than the group, and the reading over 75 was not followed by weaker 6 or 12 months. So never present fear as a reason to buy.
 
 **Main score backtest (`scripts/backtest-score.mjs`, `npm run backtest:score`):** local only, no network, on the data `backtest:quality` downloaded. Runs the real `computeScore` through `replayQuality`'s `visit` hook and compares the top and bottom fifth by score, each badge band, and the score without PEG/P/E or without Quality. Sentiment stays at 50 (no news, sector or macro history), so bands are approximate; read the fifths first. Report: `.backtest.local/report-score.md`. Outcome: a high score did not beat the group average, so describe it as a summary of the company, never as a forecast. Don't tune weights on this one sample.
 
@@ -385,7 +387,7 @@ Shown when no API key is set. It used to be static quote/metric literals only, w
 ```bash
 npm install
 npm run dev       # http://localhost:5173
-npm test          # 680 unit tests, ~1s
+npm test          # 684 unit tests, ~1s
 npm run build     # production build → dist/
 npx vite preview --base /Stock_Anaysis_Dashboard/   # prod preview (snapshot path is prod-only); without --base the JS 404s — vite.config sets base for `build` only
 ```
