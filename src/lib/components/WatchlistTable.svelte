@@ -2,7 +2,7 @@
   import { tick, onMount } from 'svelte';
   import { getTickers, getSelectedSymbol, selectTicker, removeTicker, getTickerData, addTicker, reorderTickers } from '../stores/watchlist.svelte.js';
   import { searchTicker } from '../api/finnhub.svelte.js';
-  import { computeScore, computeScoreZScore, getBadgeStyle, getScoreVelocity, getScoreHistory, getMarketContext, BADGE_BANDS } from '../scoring.js';
+  import { computeScore, scoreTicker, computeScoreZScore, getBadgeStyle, getScoreVelocity, getScoreHistory, getMarketContext, BADGE_BANDS } from '../scoring.js';
   import { tickerSetups } from '../radar.js';
   import { reconcileVerdict, readinessLabel, readinessStyle, signalChips } from '../readiness.js';
   import { proximityTo52wHigh } from '../indicators.js';
@@ -187,7 +187,7 @@
     const rows = [['Symbol', 'Sector', 'Price', 'Change%', 'Score', 'Badge', 'Technical', 'Fundamental', 'Sentiment']];
     for (const t of getTickers()) {
       const d = getTickerData(t.symbol);
-      const s = computeScore(d);
+      const s = scoreTicker(t.symbol, d);
       const q = d?.quote?.data;
       rows.push([
         t.symbol,
@@ -325,9 +325,9 @@
   }
 
   // One source for the score chip color/label (was duplicated per layout).
-  // Same bands as the badge (BADGE_BANDS) — number colour, bar and badge agree.
-  function scoreStyle(s) {
-    const b = BADGE_BANDS.find(b => s >= b.min);
+  // Follows the badge, not the raw score — number colour, bar and badge agree.
+  function scoreStyle({ badge }) {
+    const b = BADGE_BANDS.find(b => b.badge === badge);
     return { color: b.tone === 'none' ? '#9ca3af' : toneColor(b.tone), label: b.label };
   }
   // 0–100 bar segments, lowest band first: [0–28) [28–42) [42–58) [58–72) [72–100]
@@ -510,7 +510,7 @@
   <!-- One 0–100 bar with the badge bands tinted and a marker at the score.
        T/F/S pillar scores live in its tooltip instead of three tiny bars. -->
   {#snippet scoreBar(score, cls)}
-    {@const ss = scoreStyle(score.score)}
+    {@const ss = scoreStyle(score)}
     <div class="relative h-1.5 shrink-0 cursor-default {cls}"
       use:tipAction={() => ({ ...TIPS.score, current: { value: String(score.score), label: `${ss.label} · T ${score.technical ?? '–'} · F ${score.fundamental ?? '–'} · S ${score.sentiment ?? '–'}`, color: ss.color } })}>
       <div class="absolute inset-0 flex rounded-full overflow-hidden">
@@ -820,7 +820,7 @@
       {#each getSortedTickers() as ticker}
         {@const data = getTickerData(ticker.symbol)}
         {@const chips = rowSignals(ticker.symbol, data)}
-        {@const score = computeScore(data)}
+        {@const score = scoreTicker(ticker.symbol, data)}
         {@const badge = getBadgeStyle(score.badge)}
         {@const quote = data?.quote?.data}
         {@const isSelected = getSelectedSymbol() === ticker.symbol}
@@ -859,7 +859,7 @@
               <span class="text-xs font-mono {(quote?.dp ?? 0) >= 0 ? 'text-bull-strong' : 'text-bear-strong'}">{formatPct(quote?.dp)}</span>
             </div>
             {#if score.score !== null}
-              {@const ss = scoreStyle(score.score)}
+              {@const ss = scoreStyle(score)}
               <div class="flex items-center gap-1.5 cursor-default" use:tipAction={() => ({ ...TIPS.score, current: { value: String(score.score), label: ss.label, color: ss.color } })}>
                 <span class="font-mono font-bold text-lg" style="color:{ss.color}">{score.score}</span>
                 <div class="flex flex-col items-start leading-tight text-[13px]">
@@ -931,7 +931,7 @@
         <tbody>
           {#each getSortedTickers() as ticker, i}
             {@const data = getTickerData(ticker.symbol)}
-            {@const score = computeScore(data)}
+            {@const score = scoreTicker(ticker.symbol, data)}
             {@const badge = getBadgeStyle(score.badge)}
             {@const isSelected = getSelectedSymbol() === ticker.symbol}
             {@const quote = data?.quote?.data}
@@ -964,7 +964,7 @@
               </td>
               <td class="px-2 xl:px-3 py-3 text-right">
                 {#if score.score !== null}
-                  {@const ss = scoreStyle(score.score)}
+                  {@const ss = scoreStyle(score)}
                   <div class="flex items-center justify-end gap-2 cursor-default" use:tipAction={() => ({ ...TIPS.score, current: { value: String(score.score), label: ss.label, color: ss.color } })}>
                     <!-- Score sparkline: flex-shrink-0 prevents compression; padded y-range keeps line off edges -->
                     {#if scoreHistory.length >= 1}

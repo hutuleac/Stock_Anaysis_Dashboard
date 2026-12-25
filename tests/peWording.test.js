@@ -39,5 +39,8 @@ describe('wording', () => {
     const labels = BADGE_BANDS.map(b => getBadgeStyle(b.badge).label);
     expect(labels).toEqual(['STRONG', 'GOOD', 'NEUTRAL', 'WEAK', 'VERY WEAK']);
     expect(TIPS.setup.levels.map(l => l.range)).toEqual(labels);
+    expect(TIPS.score.levels.map(l => l.label)).toEqual(labels);
+    expect(BADGE_BANDS.map(b => b.label)).toEqual(labels);
+    expect(BADGE_BANDS.every(b => ['neutral', 'waiting', 'none'].includes(b.tone))).toBe(true); // a description, never green or red
   });
 });

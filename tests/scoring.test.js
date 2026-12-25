@@ -1,6 +1,9 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import {
   computeScore,
+  saveBadges,
+  scoreTicker,
+  stableBadge,
   scoreNewsHeadlines,
   setMarketContext,
   generateThesis,
@@ -347,6 +350,25 @@ describe('computeScore', () => {
 });
 
 // ─── getBadgeStyle ────────────────────────────────────────────────────────────
+
+describe('stable score label', () => {
+  it('keeps the last label until the score is 3 points past the edge', () => {
+    expect(stableBadge(72, null)).toBe('STRONG_LONG');
+    expect(stableBadge(70, 'STRONG_LONG')).toBe('STRONG_LONG');
+    expect(stableBadge(69, 'STRONG_LONG')).toBe('LEAN_LONG');
+    expect(stableBadge(74, 'LEAN_LONG')).toBe('LEAN_LONG');
+    expect(stableBadge(75, 'LEAN_LONG')).toBe('STRONG_LONG');
+    expect(stableBadge(30, 'STRONG_LONG')).toBe('LEAN_SHORT'); // a big move lands in the right band at once
+    expect(stableBadge(50, 'BLOCKED')).toBe('NEUTRAL');
+  });
+
+  it('remembers labels, keeps one without a score and drops removed symbols', () => {
+    saveBadges({ AAA: 72, BBB: 60, CCC: 50 });
+    saveBadges({ AAA: 70, BBB: null });
+    expect(JSON.parse(localStorage.getItem('scoreBadges'))).toEqual({ AAA: 'STRONG_LONG', BBB: 'LEAN_LONG' });
+    expect(scoreTicker('AAA', null).badge).toBe('NO_DATA');
+  });
+});
 
 describe('getBadgeStyle', () => {
   it('returns correct labels', () => {

@@ -2,7 +2,7 @@
 // snapshot and merges it into a prompt template for external LLMs.
 // Pure logic, display-only: reads data already on the ticker object,
 // no API calls, nothing here feeds computeScore or the setup engines.
-import { computeScore, getBadgeStyle, getDaysToEarnings } from './scoring.js';
+import { scoreTicker, getBadgeStyle, getDaysToEarnings } from './scoring.js';
 import { statusLabel } from './longTermIndicators.js';
 import { computePEG, trailingPE, valuationVsHistory } from './valuation.js';
 import { pct52wRange } from './indicators.js';
@@ -47,7 +47,7 @@ export function buildStockSnapshot(ticker, d, marketCtx, scoreHistory = []) {
   const q = d?.quote?.data ?? {};
   const m = d?.metrics?.data?.metric ?? {};
   const ind = d?.indicators ?? {};
-  const s = computeScore(d ?? {});
+  const s = scoreTicker(symbol, d ?? {});
 
   const price = num(q.c);
   const rangePos = pct52wRange(price, num(m['52WeekLow']), num(m['52WeekHigh']));
@@ -111,7 +111,7 @@ function historyLines(d, m, scoreNow, scoreHistory) {
 // One line per ticker for the watchlist-ranking prompt.
 export function buildWatchlistLine(ticker, d, marketCtx) {
   const q = d?.quote?.data ?? {}, m = d?.metrics?.data?.metric ?? {};
-  const s = computeScore(d ?? {});
+  const s = scoreTicker(ticker.symbol, d ?? {});
   const pe = num(trailingPE(m));
   const peg = pe !== null && num(m.epsGrowthTTMYoy) !== null ? computePEG(pe, m.epsGrowthTTMYoy) : null;
   const lt = d ? buildLongTermSetup(d.timingScore ?? null, d.qualityScore ?? null, { fearGreed: num(marketCtx?.fearGreedValue), creditStress: marketCtx?.macro?.creditStress ?? null }) : null;

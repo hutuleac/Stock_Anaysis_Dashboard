@@ -87,10 +87,11 @@ A dedicated view for **Ireland-domiciled UCITS ETFs**, the kind European investo
 
 - **Chart setups, timing and ETF scores** did no better than buying the same stock or fund in an average week.
 - **Quality and valuation rules**, rebuilt from SEC filings, did not reliably beat the average large US company.
+- **The 0–100 score**, replayed without news and sector data, did not beat that average either.
 
-So chart setups are shown in neutral colours, the "cheap good companies" list was removed, and the Today strip reports news about your companies instead of buy ideas. The 0–100 score blends in news and analyst data that can't be rebuilt for past dates, so it is untested. Use the dashboard to understand a company and size up the risk, not as a signal service.
+So the score label and chart setups are shown in neutral colours, the "cheap good companies" list was removed, and the Today strip reports news about your companies instead of buy ideas. Use the dashboard to understand a company and size up the risk, not as a signal service.
 
-The code is in [`scripts/backtest.mjs`](scripts/backtest.mjs) and [`scripts/backtest-quality.mjs`](scripts/backtest-quality.mjs), so you can run it yourself.
+The code is in [`scripts/backtest.mjs`](scripts/backtest.mjs), [`scripts/backtest-quality.mjs`](scripts/backtest-quality.mjs) and [`scripts/backtest-score.mjs`](scripts/backtest-score.mjs), so you can run it yourself.
 
 ---
 
