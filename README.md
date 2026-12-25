@@ -55,15 +55,19 @@ The **Scans** line sums up three watchlist-wide radars. Click one to open it, an
 | **Dip Hunter** | Quality companies on sale: a strict quality gate first, then a 0–10 dip score (oversold, drawdown, fear, turn, insider buying…) |
 | **Long-term** | Names where **timing** and **quality** line up at the same time |
 
+### "How many different things do I really own?"
+
+**Your list**, next to the scans, turns the daily moves of your stocks into a number of separate bets, and shows which stock each one moves with. Ten good companies that fall on the same days are closer to one bet than to ten.
+
 ### "What is the risk if I buy here?"
 
-Click any row. It opens with a summary: how good the company is, how it is priced against its own past, how fast it grows, and the main risk. Below it are the chart, where a stop and a target would sit, how much you risk for what you could gain, and which setups are active. Every setup shows what it's still **waiting on**, e.g. `waiting on Structure Breakout +3`.
+Click any row. It opens with a summary: how good the company is, how it is priced against its own past, how fast it grows, and the main risk. Below it are the chart, where a stop and a target would sit, how much you risk for what you could gain, and which setups are active. Every setup shows what is still **missing**, e.g. `missing: Structure Breakout +3`.
 
 <img src="docs/screenshots/02-deep-dive.png" alt="Opened stock: a summary of quality, valuation, growth and main risk, then the chart, Entry and Risk, setups" width="100%"/>
 
 ### "Is it a company worth holding?"
 
-The **Long-Term** card splits the decision into two scores that never blend: **Timing** (has the price pulled back and steadied?) and **Quality** (cash, balance sheet, profit, earnings). Every row shows how many points are left, so a 65 reads as "5 points from strong timing" rather than an abstract number. It also shows five years of revenue and a plain-English "why this score".
+The **Long-Term** card splits the decision into two scores that never blend: **Timing** (has the price pulled back and steadied?) and **Quality** (cash, balance sheet, profit, earnings). Every row shows how many points are left and the reading behind it. It also shows five years of revenue and a plain-English "why this score".
 
 <img src="docs/screenshots/04-long-term.png" alt="Long-Term card: timing and quality breakdown, why this score, revenue 5y" width="100%"/>
 

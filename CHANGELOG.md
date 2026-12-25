@@ -2,6 +2,14 @@
 
 All notable changes to the Stock Analysis Dashboard. Newest first. The version badge in the app header is read from `package.json`: the minor number moves for each feature round, and patch releases don't change the badge.
 
+## v0.38 (2026-12-25): how many bets, and against what
+
+- **"Your list"**, next to the scans, says how many separate bets the watchlist really is, what it does on days the market falls, and which stock each one moves with. It remembers, in this browser, how the number changed when you added or removed stocks, and how much the market moved it on its own. Nothing extra is downloaded for it.
+- **Against SPY**: an opened stock shows its price change over 1, 5 and 10 years next to the index. Prices only, no dividends.
+- **No more nudges to wait.** We tested holding cash for a drop against buying every month, and waiting did no better. "Waiting on" is now "missing", the Timing score no longer counts down to the next band, and tooltips dropped their "wait for" advice. The scores are unchanged.
+- **AI prompts**: Entry Plan asks for a concrete reason not to start now, and what the stock adds over a broad index fund. The ranking prompt knows how the list moves together. Prompts you edited keep your text.
+- **`npm run backtest:index`** holds the test behind this.
+
 ## v0.37.1 (2026-12-25): a second opinion on the risks
 
 - **"Copy for AI" carries the risk notes**: every note that applies (the screen shows only the main one), the past falls and the latest quarter against a year ago. All four stock prompts ask the AI to check each note against current sources and say confirmed, not confirmed or unclear.

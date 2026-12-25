@@ -72,7 +72,7 @@ Available gstack skills:
 
 ---
 
-# Project State — Stock Analysis Dashboard v0.37
+# Project State — Stock Analysis Dashboard v0.38
 
 ## What this is
 
@@ -108,6 +108,9 @@ src/lib/
   chartAnchors.js     — AVWAP / POC / Fib / FVG chart anchors (MIN_BARS 30)
   companySummary.js   — opened row's summary: headline + Quality / Valuation / Growth / Main risk (pure)
   pastFalls.js        — deepest fall / recovery / count of 30%+ falls from daily closes (pure)
+  longReturns.js      — price change over 1/5/10 years, and the "Against SPY" row (pure)
+  listMoves.js        — how many separate bets the watchlist is, from cached daily closes (pure)
+  listLog.js          — how that number changed: your edits vs the market (pure; localStorage `listLog`, per browser)
   companyChanges.js   — Today strip, first line: updateLog / groupChanges (new report, Quality gate, profit/revenue turning)
   highlights.js       — Today strip, second line: chart-setup digest
   timingScore.js      — Long-Term Timing Score (0–100): drawdown/oversold/reversal/consolidation/volume/market ctx
@@ -141,6 +144,7 @@ src/lib/
     EtfDashboard.svelte     — UCITS ETF table (Stocks|ETFs header toggle) + catalog search add bar
     HighlightsStrip.svelte  — "Today": what changed in your companies, then chart setups (closed) + in-browser notifications
     ScanSummary.svelte      — one-line "Scans" summary; opens one scan panel + filters the watchlist to its tickers
+    ListMoves.svelte        — "Your list" panel (listMoves.js)
     SettingsPanel.svelte    — API keys, AI prompts, notification toggle
     TooltipOverlay.svelte
   stores/
@@ -148,7 +152,7 @@ src/lib/
     etflist.svelte.js       — UCITS ETF catalog (+US proxy mapping) + proxy candle data
     prompts.svelte.js       — AI prompt templates (localStorage, seeded from DEFAULT_TEMPLATES)
     tooltip.svelte.js
-tests/                — 37 files, 658 tests (~1s). One test file per lib module, same basename.
+tests/                — 41 files, 676 tests (~1s). One test file per lib module, same basename.
 ```
 
 ## Scoring engine (scoring.js)
@@ -247,6 +251,10 @@ Each proxy also carries display-only `indicators { trendState, wRsi, rangePos52w
 
 **Past falls (`data.pastFalls`, v0.37):** `fetchPastFalls` asks TwelveData for 5000 daily bars (one credit) and stores only the summary under `td_falls_<SYM>`, 7-day TTL. Never cache the raw series, it would fill localStorage. The close snapshot carries it for `watchlist.json` and keeps entries under a week old; `handleRefresh` only reads the cache, and opening a row fetches it for other stocks (TD key needed).
 
+**List and index (v0.38):** `listMoves(series, spy)` works on `cachedDailyCloses` (the engines' own 400-bar cache or the demo series, zero calls); App recomputes it when a refresh ends, because the cache isn't reactive. Bets = n / (1 + (n−1) × average correlation), equal amounts assumed. `updateListLog` keeps one entry per list (edits of one day joined, max 12), written by App only outside demo mode and refreshes; a stock that merely lost its prices never counts as removed, and "Clear cache" keeps the log. `td_falls_<SYM>` also stores `ret` (1/5/10-year price returns, no dividends), and `cachedPastFalls` adds SPY's as `spy`. The close snapshot fetches SPY too and refetches entries without `ret`.
+
+**Waiting is not advice (v0.38):** `scripts/backtest-index.mjs` (`npm run backtest:index`, local, no network) found that holding cash for a 10–30% drop did no better than buying every month. So no text may suggest waiting for a price: say "missing", not "waiting on"; `timingHint` names the next band without a countdown. Don't bring the countdown back.
+
 **Main score backtest (`scripts/backtest-score.mjs`, `npm run backtest:score`):** local only, no network, on the data `backtest:quality` downloaded. Runs the real `computeScore` through `replayQuality`'s `visit` hook and compares the top and bottom fifth by score, each badge band, and the score without PEG/P/E or without Quality. Sentiment stays at 50 (no news, sector or macro history), so bands are approximate; read the fifths first. Report: `.backtest.local/report-score.md`. Outcome: a high score did not beat the group average, so describe it as a summary of the company, never as a forecast. Don't tune weights on this one sample.
 
 In the browser (prod only), `seedSnapshot` writes the entries that are newer than this browser's own. Then `handleRefresh({ offline: true })` recomputes every panel with `setNetworkEnabled(false)`: fetchers resolve from cache, quotes come back `stale` from the snapshot, and nothing is spent. That works **with no API keys**: it replaces demo mode whenever a snapshot exists. The header shows "Intraday/Close snapshot · <date time>", amber ⚠ past 4 days; Refresh (keys required) is the live path and clears the label. Offline runs skip `storeScoreSnapshot` (reloads would stack duplicates). F&G and BTC honour `setNetworkEnabled(false)` too — a snapshot view stays on the snapshot's clock. `pruneOrphanedCache` always keeps the sector ETFs (`ALL_SECTOR_ETFS`): it runs while the offline pass is suspended on its first `await`, and once deleted the seeded XLK…XLC quotes before `fetchMarketContext` read them. Sector momentum (`sm_<ETF>`) stores one sample per trading day keyed on the quote's `t`. The snapshot is skipped if this browser refreshed live after it was generated. Tickers not in `watchlist.json` need browser keys. `PriceChart` routes daily timeframes through `fetchTimeSeries` even without a TD key (the seeded cache has them); only intraday (1h) needs a live TD key.
@@ -291,7 +299,7 @@ One colour ramp across the whole card so a colour means the same thing on every 
 - **`TONE`** (now in `tone.js`, shared with every readiness badge) is the single source: `good` #22c55e (working for you) · `partial` #f59e0b (partly there) · `caution` #f97316 (timing is there, quality gate is not) · `waiting` #94a3b8 (not contributing yet — what you're waiting on) · `none` #6b7280 (no data). A real **0 is `waiting`, a null is `none`** — a zero is information, a missing input is not. Both components render the tint via `chipStyle()` / `statusStyle()`, which return inline `color:…;background:…` strings, not Tailwind classes, so the ramp can't drift between the two panels.
 - **`statusTone`** gives ACCUMULATE (neutral) / WATCHLIST (amber) / OVERSOLD_BUT_CAUTION (orange) three different colours. They used to share one purple `uncertain`, which hid the most important distinction in the matrix: a good name waiting on timing vs a cheap name that failed the quality gate.
 - **Totals use the gate bands, not the fill ratio** (`timingTone` / `qualityTone`): 70 is the timing gate, 60 the quality gate, so a 62 quality reads `partial`, not `waiting`. These mirror `timingBand`/`qualityBand` in `longTermSetup.js` — if those thresholds move, move these.
-- **`timingHint` / `qualityHint`** render "8 pts to watchlist timing (50+)" next to a total, so a bare 42 reads as a distance to the next band. Null at the top band.
+- **`timingHint` / `qualityHint`** name the next band next to a total: "watchlist timing starts at 50" (no countdown, see v0.38 above) and "3 pts to good quality (65+)". Null at the top band.
 - **Card layout (read top-down, no cross-referencing):** status badge + `reasons[0]` verdict sentence once at the top → Timing | Quality side by side (`lg:grid-cols-2`, stacked on phones) → "Why this score" + trade window | Revenue (5y) (same 2-col grid; full width when no revenue data). Each section is a total + band hint, then **one row per component**: label · fill bar · `score/max` · `+gap left`, with the reading behind it on an indented second line. Rows come from `timingRows` / `qualityRows` (longTermIndicators.js) sorted by gap, biggest first — the top row *is* what the entry is waiting on, so there's no separate "waiting on" line, no free-floating signals list and no colour legend. Null components sink to the bottom.
 - **`computeTimingScore` returns `notes`** — the same `signals` / `warnings` strings keyed by component (`{ text, warn }`), so a warning like "Broad market trend is still negative" sits on the Market row. `signals` / `warnings` stay flat for export and the scan panel.
 
@@ -324,7 +332,7 @@ The expanded row's indicator bar carries ~29 cards. An `All | Trend Setup | Pull
 
 ## AI export (export.js)
 
-"Copy for AI" — formats the full dashboard reading for a ticker as plain text and merges it into a user-editable prompt template, for pasting into any external LLM chat. Display-only, zero new API calls. Also: `buildWatchlistPrompt` ("Rank watchlist with AI" above the table, one `buildWatchlistLine` per shown ticker) and `buildEtfPrompt` (Copy for AI in the expanded ETF row) — both fixed templates, not user-editable. The stock snapshot carries LONG-TERM, revenue history, valuation vs 5y median and score trend (`getScoreHistory` passed in). Shipped template bodies from before v0.37.1 live in `legacyPrompts.js`: a stored template still equal to one is upgraded on load, edits are kept. Mobile picks the template via a `<select>` in the action row at the end of the opened stock (not sticky: it covered the content). Clipboard write is `clipboard.js`. Risk notes (v0.37.1): `riskNotes(data)` in companySummary.js returns every note that applies; the screen shows the first, both stock prompts list them all with `pastFalls`, and the templates ask the AI to confirm or reject each. Changing a template body means adding the old one to `legacyPrompts.js`. Setup and dip readiness in both stock prompts come from `tickerSetups` (radar.js), never `d.setups`, so the prompt matches the table.
+"Copy for AI" — formats the full dashboard reading for a ticker as plain text and merges it into a user-editable prompt template, for pasting into any external LLM chat. Display-only, zero new API calls. Also: `buildWatchlistPrompt` ("Rank watchlist with AI" above the table, one `buildWatchlistLine` per shown ticker) and `buildEtfPrompt` (Copy for AI in the expanded ETF row) — both fixed templates, not user-editable. The stock snapshot carries LONG-TERM, revenue history, valuation vs 5y median and score trend (`getScoreHistory` passed in). Shipped template bodies from before v0.38 live in `legacyPrompts.js`: a stored template still equal to one is upgraded on load, edits are kept. Mobile picks the template via a `<select>` in the action row at the end of the opened stock (not sticky: it covered the content). Clipboard write is `clipboard.js`. Risk notes (v0.37.1): `riskNotes(data)` in companySummary.js returns every note that applies; the screen shows the first, both stock prompts list them all with `pastFalls`, and the templates ask the AI to confirm or reject each. Changing a template body means adding the old one to `legacyPrompts.js`. Setup and dip readiness in both stock prompts come from `tickerSetups` (radar.js), never `d.setups`, so the prompt matches the table.
 
 - `buildStockSnapshot(ticker, d, marketCtx)` — plain-text snapshot: price/52w range, score + badge + conviction, technicals with interpretation labels (RSI/MACD/ADX/etc.), weekly Pullback + Momentum setups, fundamentals, RS vs SPY, smart money, dip score, market context (VIX/F&G/SPY trend), days-to-earnings. Every missing/null field renders `n/a` — never throws, so a thin ticker (few bars, no fundamentals) still produces a usable snapshot.
 - `buildPrompt(body, snapshot, symbol)` — substitutes `{{DATA}}`, `{{TICKER}}`, `{{DATE}}` into a template body. Unknown placeholders are left untouched (no silent data loss if a template typos a token).
@@ -377,7 +385,7 @@ Shown when no API key is set. It used to be static quote/metric literals only, w
 ```bash
 npm install
 npm run dev       # http://localhost:5173
-npm test          # 658 unit tests, ~1s
+npm test          # 676 unit tests, ~1s
 npm run build     # production build → dist/
 npx vite preview --base /Stock_Anaysis_Dashboard/   # prod preview (snapshot path is prod-only); without --base the JS 404s — vite.config sets base for `build` only
 ```

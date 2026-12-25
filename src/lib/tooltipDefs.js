@@ -20,7 +20,7 @@ export const TIPS = {
     category: 'Momentum',
     description: 'Compares average gains to average losses over 14 periods. Measures the speed and magnitude of price changes — showing whether a stock is being overbought or oversold.',
     levels: [
-      { range: '< 30',  label: 'Oversold',   color: C.green,  desc: 'Selling exhausted — potential reversal zone. Wait for confirmation candle before entering.' },
+      { range: '< 30',  label: 'Oversold',   color: C.green,  desc: 'Selling exhausted — potential reversal zone.' },
       { range: '30–40', label: 'Mild OS',    color: C.amber,  desc: 'Below-average momentum. Caution zone, no strong directional edge.' },
       { range: '40–60', label: 'Neutral',    color: C.dim,    desc: 'Balanced momentum — neither bulls nor bears dominate.' },
       { range: '60–70', label: 'Extended',   color: C.amber,  desc: 'Above-average momentum, uptrend intact but stretching. Fine to hold, poor to chase.' },
@@ -192,7 +192,7 @@ export const TIPS = {
     levels: [
       { range: '> +0.5%', label: 'Bullish', color: C.green,  desc: 'Market tailwind — long positions have systemic support. Good day for new entries.' },
       { range: '±0.5%',   label: 'Neutral', color: C.dim,    desc: 'No directional conviction from market. Stock-specific factors dominate.' },
-      { range: '< -0.5%', label: 'Bearish', color: C.red,    desc: 'Market headwind — long entries face systemic selling pressure. Wait or trade short side.' },
+      { range: '< -0.5%', label: 'Bearish', color: C.red,    desc: 'Market headwind — long entries face systemic selling pressure.' },
     ],
     why: 'The single biggest factor in daily stock movement is broad market direction. Even the best fundamental setup can get dragged down 2% in a 1.5% down market day.',
   },
@@ -246,7 +246,7 @@ export const TIPS = {
     levels: [
       { range: '> 75%',  label: 'HIGH',     color: C.green,  desc: 'Strong signal agreement — trade the thesis with full intended position size.' },
       { range: '55–75%', label: 'MODERATE', color: C.amber,  desc: 'Most signals agree — solid setup but not unanimous. Size 60–80% of normal.' },
-      { range: '40–55%', label: 'LOW',      color: C.orange, desc: 'Weak agreement — fragile thesis. Consider 50% position or wait for clarity.' },
+      { range: '40–55%', label: 'LOW',      color: C.orange, desc: 'Weak agreement — fragile thesis. The signals disagree.' },
       { range: '< 40%',  label: 'MIXED',    color: C.red,    desc: 'Conflicting signals — no reliable edge. Best to stay out or hedge existing position.' },
     ],
     why: "A high-scoring stock with MIXED conviction is dangerous — signals don't agree on direction. A moderate-scoring stock with HIGH conviction may be safer than it looks numerically.",
@@ -379,7 +379,7 @@ export const TIPS = {
     description: 'Fires when RSI(14) is below 35 and price is at or just below (within 2%) the lower Bollinger band — two independent oversold reads agreeing.',
     levels: [
       { range: 'Active', label: 'High-conviction oversold', color: C.green, desc: 'Momentum and volatility bands both flag exhaustion — a mean-reversion entry zone.' },
-      { range: 'Off',    label: 'No confluence',            color: C.dim,   desc: 'At most one oversold read present — wait for both to align.' },
+      { range: 'Off',    label: 'No confluence',            color: C.dim,   desc: 'At most one oversold read present.' },
     ],
     why: 'One oversold signal can stay oversold; two agreeing tightens the edge. Display-only — does not feed the score.',
   },
@@ -640,7 +640,7 @@ export const TIPS = {
       { range: '0–10%',  label: 'Mild',     color: C.dim,   desc: 'Drifting up — no strong signal.' },
       { range: '< 0%',   label: 'Negative', color: C.red,   desc: 'Falling quarter — value-trap risk if buying only on "cheap".' },
     ],
-    why: 'A high entry score with deeply negative quarterly momentum deserves patience; with recovering momentum it deserves attention.',
+    why: 'A high entry score with deeply negative quarterly momentum means the price is still falling; with recovering momentum the fall has eased.',
   },
 
   etfProxy: {
@@ -731,7 +731,7 @@ export const TIPS = {
     description: 'The two worst-performing sector ETFs today. Stocks within lagging sectors face a dual headwind: broad market selling plus sector-specific distribution.',
     levels: [
       { range: '< -1%',         label: 'Weak',     color: C.red,    desc: 'Sector actively sold.' },
-      { range: '-0.3% to -1%',  label: 'Lagging',  color: C.orange, desc: 'Mild underperformance. Sector not in favor — wait for rotation to improve before entering.' },
+      { range: '-0.3% to -1%',  label: 'Lagging',  color: C.orange, desc: 'Mild underperformance. Sector not in favor right now.' },
     ],
     why: 'Even the best individual setup gets dragged down when its sector is under distribution. Check whether your watchlist tickers belong to today\'s lagging sectors before committing capital.',
   },
@@ -797,17 +797,17 @@ export const TIPS = {
 
   ltTiming: {
     title: 'Timing Score',
-    subtitle: '0–100 · is now a good moment to buy?',
+    subtitle: '0–100 · has the price pulled back and steadied?',
     category: 'Long-Term',
     description: 'Drawdown (how far on sale, 25) + Entry phase (the strongest of Oversold / Reversal / Base, 50) + Market (25). Hover each row for its breakdown. A component with no usable data is left out of the total.',
     levels: [
       { range: '≥ 70',   label: 'Strong',      color: C.green, desc: 'A real discount, clearly in one good entry phase, with the market not fighting it — about 2% of trading days in a calm bull market, more in a fearful one.' },
       { range: '50–69',  label: 'Watch',       color: C.amber, desc: 'A setup is forming but isn\'t fully confirmed yet.' },
       { range: '30–49',  label: 'Neutral',     color: C.dim,   desc: 'No technical edge either way.' },
-      { range: '< 30',   label: 'Wait',        color: C.muted, desc: 'Not oversold, no reversal signs — not the moment.' },
+      { range: '< 30',   label: 'Low',         color: C.muted, desc: 'Not oversold, no reversal signs. That is no reason to hold off on a good company.' },
       { range: 'n/a',    label: 'No data',     color: C.muted, desc: 'Not enough price history yet (needs daily/weekly candles).' },
     ],
-    why: 'This score never says "buy" by itself — it only measures whether the moment looks technically attractive. It is gated against the Quality Score before becoming a status (see Long-Term Setup above).',
+    why: 'This score never says "buy" by itself — it only measures whether the moment looks technically attractive. In our 10-year test, holding cash until a stock dropped 10–30% did no better than buying every month. It is gated against the Quality Score before becoming a status (see Long-Term Setup above).',
   },
 
   ltQuality: {
@@ -822,6 +822,18 @@ export const TIPS = {
       { range: 'n/a',    label: 'Insufficient data',  color: C.muted, desc: 'Fewer than 3 of the 5 components had usable inputs (thin data coverage from Finnhub).' },
     ],
     why: 'A stock can have a great Timing Score (deep drawdown) and a weak Quality Score at the same time — that combination is flagged CHECK QUALITY, never QUALITY + TIMING. Cheap does not mean good.',
+  },
+
+  listMoves: {
+    title: 'Separate bets',
+    subtitle: 'How many different things you really own',
+    category: 'Your list',
+    description: 'Stocks that rise and fall on the same days are partly the same bet. This takes the average link between their daily moves over the last year and turns it into a number of unrelated bets. It assumes the same amount in each stock.',
+    levels: [
+      { range: 'Near the count', label: 'Spread out',    color: C.white, desc: 'The stocks mostly move on their own.' },
+      { range: 'Near 1',         label: 'One big bet',   color: C.white, desc: 'They move together, so a bad day hits all of them.' },
+    ],
+    why: 'It describes the past year, and links get stronger in a market fall. To spread risk, a new stock should move differently from the ones you have, not only be a good company.',
   },
 
   ltValuation: {

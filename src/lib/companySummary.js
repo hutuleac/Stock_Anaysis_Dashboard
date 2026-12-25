@@ -1,8 +1,9 @@
 // The first thing an opened row says: one sentence and the facts (quality,
-// valuation, growth, main risk, past falls). Pure, built only from data already loaded.
+// valuation, growth, main risk, past falls, against SPY). Pure, built only from data already loaded.
 // It describes the company; it never says buy, sell or wait.
 import { QUALITY_GATE } from './longTermSetup.js';
 import { BIG_FALL } from './pastFalls.js';
+import { vsSpyRow } from './longReturns.js';
 import { qualityChips, qualityTone } from './longTermIndicators.js';
 import { LOW_PE_PCT, trailingPE, valuationVsHistory } from './valuation.js';
 
@@ -68,6 +69,8 @@ export function companySummary(data) {
   const risks = riskNotes(data);
   const risk = risks && (risks[0] ?? ['None flagged', 'by the data we have']);
 
+  const vsSpy = vsSpyRow(data.pastFalls?.ret, data.pastFalls?.spy);
+
   const row = (label, pair, tone) => ({ label, value: pair?.[0] ?? 'n/a', detail: pair?.[1] ?? '', tone: pair ? tone : 'none' });
   return {
     headline,
@@ -77,6 +80,7 @@ export function companySummary(data) {
       row('Growth', growth, (eps ?? 0) < 0 || (rev ?? 0) < 0 ? 'caution' : 'neutral'),
       row('Main risk', risk, risk?.[0] === 'None flagged' ? 'neutral' : 'caution'),
       ...(data.pastFalls ? [row('Past falls', pastFallsRow(data.pastFalls), 'neutral')] : []),
+      ...(vsSpy ? [row('Against SPY', vsSpy, 'neutral')] : []),
     ],
   };
 }

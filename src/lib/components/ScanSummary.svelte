@@ -6,9 +6,10 @@
   import { computeRadar } from '../radar.js';
   import { computeDipRadar } from '../dip.js';
   import { buildLongTermSetup } from '../longTermSetup.js';
+  import { betsText } from '../listMoves.js';
   import { readinessColor, readinessLabel } from '../readiness.js';
 
-  let { marketData = null, active = null, onSelect = () => {} } = $props();
+  let { marketData = null, moves = null, active = null, onSelect = () => {} } = $props();
 
   const list = $derived(getTickers().map(t => ({ symbol: t.symbol, data: getTickerData(t.symbol) })));
   const setups = $derived(computeRadar(list));
@@ -31,6 +32,7 @@
     { key: 'setups',   label: 'Setups',    tiers: tiers(setups), symbols: setups.map(h => h.symbol) },
     { key: 'dips',     label: 'Dips',      tiers: tiers(dips),   symbols: dips.map(h => h.symbol) },
     { key: 'longterm', label: 'Long-term', text: `${longTerm.ready.length} of ${longTerm.total} quality + timing`, symbols: longTerm.ready.map(r => r.symbol) },
+    ...(moves ? [{ key: 'moves', label: 'Your list', text: betsText(moves), symbols: [], live: true }] : []),
   ]);
 </script>
 
@@ -45,7 +47,7 @@
       >
         {it.label}
         {#if it.text}
-          <span class="font-mono {it.symbols.length ? 'text-text-primary' : 'text-text-muted'}">{it.text}</span>
+          <span class="font-mono {it.symbols.length || it.live ? 'text-text-primary' : 'text-text-muted'}">{it.text}</span>
         {:else if it.tiers.length}
           {#each it.tiers as [r, n]}<span class="font-mono ml-1" style="color:{readinessColor(r)}">{n} {readinessLabel(r)}</span>{/each}
         {:else}

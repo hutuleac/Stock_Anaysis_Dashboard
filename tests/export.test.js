@@ -146,7 +146,7 @@ describe('v0.32 prompts', () => {
   });
   it('current defaults differ from legacy bodies, so the store upgrade is a real change', async () => {
     const { LEGACY_PROMPT_BODIES } = await import('../src/lib/legacyPrompts.js');
-    expect(LEGACY_PROMPT_BODIES).toHaveLength(16); // 4 each: before v0.32, v0.32, v0.33, v0.34.3
+    expect(LEGACY_PROMPT_BODIES).toHaveLength(17); // 4 each: before v0.32, v0.32, v0.33, v0.34.3; Entry Plan of v0.37.1
     for (const t of DEFAULT_TEMPLATES) expect(LEGACY_PROMPT_BODIES).not.toContain(t.body);
   });
 });
@@ -219,6 +219,14 @@ describe('risk notes in the prompts', () => {
     const empty = buildStockSnapshot({ symbol: 'X' }, null, null);
     expect(line(empty, 'RISK NOTES')).toBe('RISK NOTES: n/a');
     expect(line(empty, 'PAST FALLS')).toBe('PAST FALLS: n/a');
+  });
+  it('snapshot and ranking prompt carry the SPY comparison and how the list moves', () => {
+    const d = cheap({}, { pastFalls: { ...falls, ret: { 1: 30 }, spy: { 1: 18 } } });
+    expect(line(buildStockSnapshot(TICKER, d, CTX), 'AGAINST SPY')).toBe('AGAINST SPY: Ahead over 1 year (1 year +30% vs +18%. Prices only, no dividends)');
+    expect(line(buildStockSnapshot({ symbol: 'X' }, null, null), 'AGAINST SPY')).toBe('AGAINST SPY: n/a');
+    const moves = { count: 3, bets: 2, stocks: [{ symbol: 'Z', partner: 'X', corr: 0 }, { symbol: 'X', partner: 'Y', corr: 0.7 }, { symbol: 'Y', partner: 'X', corr: 0.7 }] };
+    expect(line(buildWatchlistPrompt([{ ticker: TICKER, data: d }], CTX, moves), 'WHOLE LIST')).toContain('3 stocks act like about 2 separate bets');
+    expect(line(buildWatchlistPrompt([{ ticker: TICKER, data: d }], CTX, moves), 'WHOLE LIST')).toContain('closest pairs: X-Y 0.70, X-Z 0.00');
   });
   it('every stock template asks for the notes to be checked', () => {
     for (const t of DEFAULT_TEMPLATES) expect(t.body).toContain('confirmed / not confirmed / unclear');

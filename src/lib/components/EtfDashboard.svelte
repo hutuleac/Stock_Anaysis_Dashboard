@@ -63,7 +63,7 @@
   const compSummary = (score) => score.components.map(c => `${c.label} ${c.score}/${c.max}`).join(' · ');
   const scoreLabel = (score) => {
     const waiting = score.waitingOn?.length
-      ? `Waiting on: ${score.waitingOn.map(c => `${c.label} +${c.gap}`).join(', ')}` : null;
+      ? `Missing: ${score.waitingOn.map(c => `${c.label} +${c.gap}`).join(', ')}` : null;
     return [score.tierHint, waiting].filter(Boolean).join(' — ') || readinessLabel(score.readiness);
   };
   const COMPONENT_TIPS = {

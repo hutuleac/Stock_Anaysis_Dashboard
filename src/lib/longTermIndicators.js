@@ -92,7 +92,8 @@ function bandHint(total, bands) {
   return `${need - total} pts to ${name} (${need}+)`;
 }
 
-export const timingHint  = (total) => bandHint(total, TIMING_BANDS);
+// Timing names the next band without counting down to it: waiting for it earned nothing in our test.
+export const timingHint  = (total) => bandHint(total, TIMING_BANDS)?.replace(/^\d+ pts to (.*) \((\d+)\+\)$/, '$1 starts at $2') ?? null;
 export const qualityHint = (total) => bandHint(total, QUALITY_BANDS);
 
 // Totals use the gate bands, not the generic fill ratio: 70 is the timing gate
@@ -102,8 +103,7 @@ export const qualityTone = (total) => total == null ? 'none' : total >= 65 ? 'go
 
 // ─── One row per component ──────────────────────────────────────────────────
 // Score, the reading behind it and the points still on the table, ranked by
-// that gap — so the top row is what the entry is waiting on. A null component
-// sinks to the bottom (nothing is known, so nothing is being waited on).
+// that gap. A null component sinks to the bottom.
 const rows = (list, notes) => list
   .map(c => ({ ...c, gap: c.score == null ? null : Math.round((c.max - c.score) * 10) / 10, notes: notes?.[c.key] ?? [] }))
   .sort((a, b) => (b.gap ?? -1) - (a.gap ?? -1));

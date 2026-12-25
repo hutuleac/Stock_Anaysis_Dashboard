@@ -38,7 +38,7 @@
     >
       <div class="flex items-center gap-2">
         <span class="text-xs font-semibold text-text-muted uppercase tracking-wider cursor-default">▼ Long-Term Setup</span>
-        <span class="text-[13px] text-text-muted hidden sm:inline">is this a good moment to start buying a quality name?</span>
+        <span class="text-[13px] text-text-muted hidden sm:inline">good companies whose price has pulled back</span>
         {#if readyCount}
           <span class="text-[12px] bg-surface-600 text-text-primary px-1.5 py-0.5 rounded font-semibold">{readyCount}</span>
         {/if}

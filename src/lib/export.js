@@ -10,6 +10,8 @@ import { tickerSetups } from './radar.js';
 import { readinessLabel } from './readiness.js';
 import { buildLongTermSetup } from './longTermSetup.js';
 import { pastFallsRow, riskNotes } from './companySummary.js';
+import { vsSpyRow } from './longReturns.js';
+import { betsText } from './listMoves.js';
 
 const NA = 'n/a';
 // Shared by every template: how to read the snapshot, and the answer shape (phone-first).
@@ -117,11 +119,12 @@ function historyLines(d, m, scoreNow, scoreHistory) {
 // The notes the opened row shows, all that apply, plus the latest quarter to check them against.
 function riskLines(d, m) {
   const r1 = (v) => (num(v) === null ? null : Math.round(v * 10) / 10);
-  const notes = riskNotes(d), falls = d?.pastFalls ? pastFallsRow(d.pastFalls) : null;
+  const notes = riskNotes(d), falls = d?.pastFalls ? pastFallsRow(d.pastFalls) : null, vsSpy = vsSpyRow(d?.pastFalls?.ret, d?.pastFalls?.spy);
   return [
     `LATEST QUARTER vs a year ago: EPS ${fmtSigned(r1(m.epsGrowthQuarterlyYoy))} · revenue ${fmtSigned(r1(m.revenueGrowthQuarterlyYoy))}`,
     `RISK NOTES: ${!notes ? NA : notes.length ? notes.map(([k, v]) => (v ? `${k} (${v})` : k)).join(' · ') : 'none flagged by the data I have'}`,
     `PAST FALLS: ${falls ? `${falls[0]} (${falls[1]})` : NA}`,
+    `AGAINST SPY: ${vsSpy ? `${vsSpy[0]} (${vsSpy[1]})` : NA}`,
   ];
 }
 
@@ -148,17 +151,20 @@ How to read it: score 0–100 (≥72 strong long); LT = long-term status, Q = qu
 
 I add money monthly and hold for months to years. Using the data plus current web research:
 1. Top 3 to add money to now, ranked, one line each on why now. First check their listed risks against current sources: confirmed, not confirmed or unclear.
-2. Good companies to keep waiting on, and the price or event that would make each a buy.
+2. Good companies I should not add to now, and the business reason (not only the price).
 3. Names to drop from the watchlist, and why.
-4. Concentration: where several names carry the same risk (sector, theme, macro factor).
-5. If I had one amount to invest this month, how would you split it?
+4. Concentration: where several names carry the same risk (sector, theme, macro factor); use the WHOLE LIST line. What kind of company would add something different?
+5. If I had one amount to invest this month, how would you split it, and is any of it better placed in a broad index fund?
 
 ${FORMAT}`;
 
-export function buildWatchlistPrompt(items, marketCtx) {
+const closestPairs = (m) => [...new Set([...m.stocks].sort((a, b) => b.corr - a.corr).map(s => `${[s.symbol, s.partner].sort().join('-')} ${s.corr.toFixed(2)}`))].slice(0, 5);
+
+export function buildWatchlistPrompt(items, marketCtx, moves = null) {
   const fg = num(marketCtx?.fearGreedValue);
   const ctx = `MARKET: Fear&Greed ${fg !== null ? `${fg} (${fgZone(fg)})` : NA} · ${marketCtx?.spyDowntrend === true ? 'SPY downtrend' : marketCtx?.spyDowntrend === false ? 'SPY uptrend' : `SPY trend ${NA}`}`;
-  const data = [ctx, ...items.map(({ ticker, data }) => buildWatchlistLine(ticker, data, marketCtx))].join('\n');
+  const list = moves ? [`WHOLE LIST: ${moves.count} stocks act like ${betsText(moves)} (daily moves, last year, equal amounts) · closest pairs: ${closestPairs(moves).join(', ')} · most on their own: ${moves.stocks.slice(0, 3).map(s => s.symbol).join(', ')}`] : [];
+  const data = [ctx, ...list, ...items.map(({ ticker, data }) => buildWatchlistLine(ticker, data, marketCtx))].join('\n');
   return buildPrompt(WATCHLIST_TEMPLATE, data, 'watchlist');
 }
 
@@ -186,7 +192,7 @@ How to read it: entry and exit scores are 0–10 with stages None < Early < Form
 2. The fund itself: TER vs. alternatives, fund size, tracking difference, replication method. Is there a cheaper or better UCITS fund on the same index?
 3. What drives this index over the next 6–12 months, and the main risk.
 4. Overlap: what large positions would this duplicate in a typical S&P 500 / MSCI World core holding?
-5. Verdict: add now / add on a dip to X / hold / trim.
+5. Verdict: add now / spread over N months / hold / trim.
 
 ${FORMAT}`;
 
@@ -226,10 +232,10 @@ ${FORMAT}`,
 ${CONTEXT}
 
 I want to build a long position held for months or longer. Using the snapshot plus the live chart and news:
-1. Is now a good entry, or is it extended? Use the setups, RSI, 52w position and relative strength.
-2. Plan: entry zone (all-in or 2–3 tranches), stop or thesis-invalidation level (respect the weekly ATR), first target, risk:reward. Size it so that a repeat of the worst past fall would be bearable.
-3. What would make you wait: a level to buy at, or an event to see first (earnings date, macro data). ${CHECK_NOTES}
-4. Verdict: buy now / buy on a pullback to $X / wait for trigger Y / skip.
+1. Is the price stretched or not? Use the setups, RSI, 52w position and relative strength.
+2. Plan: a first amount now or equal monthly amounts, stop or thesis-invalidation level (respect the weekly ATR), first target, risk:reward. Size it so that a repeat of the worst past fall would be bearable.
+3. Is there a concrete reason not to start now (a report in days, an open question about the business)? In my 10-year test, holding cash for a 10–30% drop did no better than buying every month, so "it may get cheaper" is not a reason by itself. ${CHECK_NOTES}
+4. Verdict: start now / spread over N months / not until a named event / skip. Say what it adds over a broad index fund.
 
 ${FORMAT}`,
   },

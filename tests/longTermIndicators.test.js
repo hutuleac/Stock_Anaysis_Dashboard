@@ -104,8 +104,8 @@ describe('colour coding', () => {
 
 describe('band hints', () => {
   it('names the points needed to reach the next band', () => {
-    expect(timingHint(42)).toBe('8 pts to watchlist timing (50+)');
-    expect(timingHint(55)).toBe('15 pts to strong timing (70+)');
+    expect(timingHint(42)).toBe('watchlist timing starts at 50');
+    expect(timingHint(55)).toBe('strong timing starts at 70');
     expect(qualityHint(62)).toBe('3 pts to good quality (65+)');
     expect(qualityHint(50)).toBe('10 pts to the quality gate (60+)');
   });
