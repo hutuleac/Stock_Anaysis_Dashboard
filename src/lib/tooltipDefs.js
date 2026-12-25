@@ -716,7 +716,7 @@ export const TIPS = {
       { range: 'NEUTRAL',              label: 'Mixed',           color: C.dim,    desc: 'Timing 50–69 with weak/unknown quality — no clear edge either way.' },
       { range: 'WAIT',                 label: 'Not attractive',  color: C.muted,  desc: 'Timing below 50, whatever the quality.' },
     ],
-    why: 'Two overrides sit on top of the matrix: extreme market panic (Fear & Greed < 30) can lift a confirmed-quality WATCHLIST straight to QUALITY + TIMING; high-yield credit stress (spread > 5%) demotes it back to CHECK QUALITY, because a systemic credit event is not a stock-specific dip.',
+    why: 'One override sits on top of the matrix: high-yield credit stress (spread > 5%) demotes QUALITY + TIMING to CHECK QUALITY, because a systemic credit event is not a stock-specific dip.',
   },
 
   ltTiming: {
@@ -812,7 +812,7 @@ export const TIPS = {
       { range: 'No F&G: volatility ≥ 25', label: '+8', color: C.amber, desc: 'Used only when Fear & Greed is unavailable.' },
       { range: 'Volatility > 35',      label: 'warning', color: C.red, desc: 'Extreme volatility — use staged entries only, don\'t go all-in.' },
     ],
-    why: 'A stock can look perfect on its own chart and still get dragged down by a falling market — this is the sanity check, and the place where market-wide panic counts as opportunity.',
+    why: 'A stock can look perfect on its own chart and still get dragged down by a falling market — this is the sanity check. Fear adds points here but never changes a status by itself: in our test it was no reliable reason to buy.',
   },
 
   ltProfit: {

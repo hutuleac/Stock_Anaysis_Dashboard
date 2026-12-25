@@ -30,7 +30,7 @@
     return { fearGreedValue: mc?.fearGreedValue ?? null, spyBelowEma50: mc?.spyDowntrend ?? null };
   };
   const ltSetupFor = (data) => (data?.timingScore || data?.qualityScore)
-    ? buildLongTermSetup(data.timingScore ?? null, data.qualityScore ?? null, { fearGreed: getMarketContext()?.fearGreedValue ?? null, creditStress: getMarketContext()?.macro?.creditStress ?? null })
+    ? buildLongTermSetup(data.timingScore ?? null, data.qualityScore ?? null, { creditStress: getMarketContext()?.macro?.creditStress ?? null })
     : null;
   const rowSignals = (symbol, data) => signalChips(tickerSetups(symbol, data, dipCtx()), ltSetupFor(data));
   const LT_CHIP = { ACCUMULATE: 'QUALITY + TIMING', OVERSOLD_BUT_CAUTION: 'CHECK Q', WATCHLIST: 'WATCH' };

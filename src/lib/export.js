@@ -76,7 +76,7 @@ export function buildStockSnapshot(ticker, d, marketCtx, scoreHistory = []) {
   const fg = num(marketCtx?.fearGreedValue);
   const days = getDaysToEarnings(d?.earnings);
   const t = d?.timingScore, qs = d?.qualityScore;
-  const lt = d ? buildLongTermSetup(t ?? null, qs ?? null, { fearGreed: fg, creditStress: marketCtx?.macro?.creditStress ?? null }) : null;
+  const lt = d ? buildLongTermSetup(t ?? null, qs ?? null, { creditStress: marketCtx?.macro?.creditStress ?? null }) : null;
 
   const lines = [
     `=== ${symbol}${ticker?.name ? ` — ${ticker.name}` : ''}${ticker?.sector ? ` (${ticker.sector})` : ''} ===`,
@@ -134,7 +134,7 @@ export function buildWatchlistLine(ticker, d, marketCtx) {
   const s = scoreTicker(ticker.symbol, d ?? {});
   const pe = num(trailingPE(m));
   const peg = pe !== null && num(m.epsGrowthTTMYoy) !== null ? computePEG(pe, m.epsGrowthTTMYoy) : null;
-  const lt = d ? buildLongTermSetup(d.timingScore ?? null, d.qualityScore ?? null, { fearGreed: num(marketCtx?.fearGreedValue), creditStress: marketCtx?.macro?.creditStress ?? null }) : null;
+  const lt = d ? buildLongTermSetup(d.timingScore ?? null, d.qualityScore ?? null, { creditStress: marketCtx?.macro?.creditStress ?? null }) : null;
   const setups = d ? tickerSetups(ticker.symbol, d) : null;
   const notes = riskNotes(d);
   const su = (key) => d?.setups?.[key] ? `${fmt(setups[key].score)}/10 ${readinessLabel(setups[key].readiness)}` : NA;
