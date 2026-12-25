@@ -152,7 +152,7 @@ src/lib/
     etflist.svelte.js       — UCITS ETF catalog (+US proxy mapping) + proxy candle data
     prompts.svelte.js       — AI prompt templates (localStorage, seeded from DEFAULT_TEMPLATES)
     tooltip.svelte.js
-tests/                — 42 files, 680 tests (~1s). One test file per lib module, same basename.
+tests/                — 43 files, 684 tests (~1s). One test file per lib module, same basename.
 ```
 
 ## Scoring engine (scoring.js)
@@ -256,6 +256,8 @@ Each proxy also carries display-only `indicators { trendState, wRsi, rangePos52w
 **Waiting is not advice (v0.38):** `scripts/backtest-index.mjs` (`npm run backtest:index`, local, no network) found that holding cash for a 10–30% drop did no better than buying every month. So no text may suggest waiting for a price: say "missing", not "waiting on"; `timingHint` names the next band without a countdown. Don't bring the countdown back.
 
 **Fear & Greed backtest (`scripts/backtest-fear.mjs`, `npm run backtest:fear`):** local only; index history since 2011 from the public whit3rabbit/fear-greed-data set (CNN's own endpoint refuses automated requests). Main question: does SPY do better after extreme fear? It missed its pass mark: a small lift over the next months, gone after a year. The F&G < 30 boost (WATCHLIST → ACCUMULATE), run on the app's own statuses, picked names that did no better than the group, and the reading over 75 was not followed by weaker 6 or 12 months. So the boost was removed in v0.38.3 (don't bring it back; the script keeps a copy), and no text may present fear as a reason to buy. F&G still gives up to 15 Timing points.
+
+**News backtest (`scripts/backtest-news.mjs`, `npm run backtest:news`):** local only; needs `FINNHUB_API_KEY` in `.env.local`, about half an hour of downloads the first time, then `-- --cached`. Tests the app's headline score (one year), insider net buying as Dip Hunter reads it (since 2016) and results against estimates (4 quarters). None passed its mark. Taking the Fear & Greed points out of Timing was tried too and did not help, so they stay.
 
 **Main score backtest (`scripts/backtest-score.mjs`, `npm run backtest:score`):** local only, no network, on the data `backtest:quality` downloaded. Runs the real `computeScore` through `replayQuality`'s `visit` hook and compares the top and bottom fifth by score, each badge band, and the score without PEG/P/E or without Quality. Sentiment stays at 50 (no news, sector or macro history), so bands are approximate; read the fifths first. Report: `.backtest.local/report-score.md`. Outcome: a high score did not beat the group average, so describe it as a summary of the company, never as a forecast. Don't tune weights on this one sample.
 
@@ -387,7 +389,7 @@ Shown when no API key is set. It used to be static quote/metric literals only, w
 ```bash
 npm install
 npm run dev       # http://localhost:5173
-npm test          # 680 unit tests, ~1s
+npm test          # 684 unit tests, ~1s
 npm run build     # production build → dist/
 npx vite preview --base /Stock_Anaysis_Dashboard/   # prod preview (snapshot path is prod-only); without --base the JS 404s — vite.config sets base for `build` only
 ```
@@ -396,6 +398,6 @@ Vitest is scoped to `tests/**` in vite.config.js — do not remove that `include
 
 ## What's next (BACKLOG.md)
 
-Open queue: **#1 Gemini inline analysis** (new outbound call, opt-in) · **#2 test news and analyst signals** (the watchlist-only archive is too small to prove anything; needs a one-off local news download) · **#3 encrypted snapshot**. Valuation in the Long-Term status and a higher STRONG cut-off were replayed and rejected in Dec 2026. Details in `BACKLOG.md`.
+Open queue: **#1 Gemini inline analysis** (new outbound call, opt-in) · **#2 encrypted snapshot**. Dec 2026 replays rejected valuation in the Long-Term status, a higher STRONG cut-off, and more weight for news, insiders or beats. Details in `BACKLOG.md`.
 
 `BACKLOG.md` also carries the parked/rejected decisions and the per-iteration rules: one feature = one branch = one PR, zero new API calls by default, display-only unless agreed, tests gate the merge.

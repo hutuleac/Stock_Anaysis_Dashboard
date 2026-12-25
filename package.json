@@ -14,7 +14,8 @@
     "backtest:score": "node scripts/backtest-score.mjs",
     "backtest:risk": "node scripts/backtest-risk.mjs",
     "backtest:index": "node scripts/backtest-index.mjs",
-    "backtest:fear": "node scripts/backtest-fear.mjs"
+    "backtest:fear": "node scripts/backtest-fear.mjs",
+    "backtest:news": "node scripts/backtest-news.mjs"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^7.0.0",
