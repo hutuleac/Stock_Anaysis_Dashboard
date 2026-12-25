@@ -25,13 +25,7 @@ Forward-looking work only. Shipped features live in the README changelog; curren
 - Spec reference: `docs/superpowers/specs/2026-07-11-ai-export-prompt-design.md`.
 - Cost: **1 call per "Analyze" click, opt-in only**.
 
-### 2. Test news and analyst signals
-- Quality, P/E vs history, PEG, ACCUMULATE (`npm run backtest:quality`) and Fear & Greed (`npm run backtest:fear`) are done, Dec 2026. Still untested: news and analyst beats.
-- **Waiting for the archive won't answer it.** It holds only `watchlist.json`, and a simulation (Dec 2026) showed that a year of so few stocks, which move together, can only prove an edge too large to be realistic. About 90 stocks could show a modest one in the same year.
-- **Way forward:** Finnhub's free tier should serve about a year of past company news (check first), enough to test the headline signal now on the S&P 100 group. Local and one-off, needs `FINNHUB_API_KEY` in `.env.local`. The archive stays useful as a record of what the app knew on a day.
-- Cost: about 1,200 calls once, zero in the app.
-
-### 3. Encrypted snapshot
+### 2. Encrypted snapshot
 - Encrypt `snapshot.json` in the deploy job (AES-GCM, key derived from a passphrase kept as a repo secret); the browser asks for the passphrase once per device and decrypts before `seedSnapshot`. Without it, visitors get demo mode instead of real data.
 - The job has to decrypt too: `open` and `reuse` start from the live snapshot, and `archive.mjs` reads the plain one.
 - Trade-off: the no-keys view with real data goes away for anyone without the passphrase. Cost: zero calls.
@@ -40,6 +34,7 @@ Forward-looking work only. Shipped features live in the README changelog; curren
 
 ## Parked / decided against
 
+- **More weight for news, insiders or earnings beats (Dec 2026):** replayed in `npm run backtest:news` on the S&P 100 group. None passed the mark set before the run, so their small weights stay. Analyst ratings can't be tested: the free tier keeps 4 months. News covers one year only.
 - **Valuation vs own history in the Long-Term status (Dec 2026):** replayed in `npm run backtest:quality`. Promoting WATCHLIST names with a low P/E would have promoted stocks that did no better than average. Demoting ACCUMULATE names with a high P/E almost never applies, so there is nothing to judge it on. It stays display-only.
 - **STRONG from 77 instead of 72 (Dec 2026):** replayed in `npm run backtest:score`. Stocks at 77+ did no better than those at 72-76, nor than the group. The cut-off stays; the label describes the company, it doesn't pick winners.
 - **Dip Hunter's scored components are frozen** after the OBV addition. Further ideas (Stochastic cross, EMA stack, volume confirmation) are risk-context candidates, not new score components, unless a future session revisits it deliberately.
