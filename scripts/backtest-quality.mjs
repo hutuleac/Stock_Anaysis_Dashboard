@@ -87,7 +87,7 @@ export function replayQuality(data, edgar, symbols, visit) {
       const daily = sliceTo(c, i);
       const timing = computeTimingScore({ dailyCandles: daily, weeklyCandles: resampleWeekly(daily), marketContext: ctx }).total;
       const quality = q.label === 'INSUFFICIENT_DATA' ? null : Math.round(q.total / 0.9);
-      visit?.({ s, d, daily, spyCut, volProxy, spyDowntrend: ctx.spyDowntrend, metric: v.metric, quality });
+      visit?.({ s, d, daily, spyCut, volProxy, spyDowntrend: ctx.spyDowntrend, metric: v.metric, quality, day, i, f, valuationHistory: v.valuationHistory });
       for (const r of rulesFor({ quality, ...v, timing })) (hits[r] ??= []).push([s, d]);
     }
   });

@@ -1,6 +1,6 @@
 <script>
   import { getApiKey, getRefreshProgress, refreshAll, fetchSectorETFQuote, getSectorETF, fetchMarketContext, isStorageFull, clearStorageFullFlag, fetchCandles, fetchProfile, fetchSmartMoney, hydrateFromCache, pruneOrphanedCache, delay, setNetworkEnabled, fetchFinancialsReported, fetchHistoricalEarnings, peekCache } from './lib/api/finnhub.svelte.js';
-  import { hasTDApiKey, fetchTimeSeries, setDemoSeries } from './lib/api/twelvedata.svelte.js';
+  import { hasTDApiKey, fetchTimeSeries, fetchPastFalls, cachedPastFalls, setDemoSeries } from './lib/api/twelvedata.svelte.js';
   import { fetchMacroContext, readMacroFromCache } from './lib/api/fred.js';
   import { detectMarketRegime } from './lib/macro.js';
   import { seedSnapshot } from './lib/snapshot.js';
@@ -12,6 +12,7 @@
   import { computeChartAnchors } from './lib/chartAnchors.js';
   import { tdValuesToCandles, TD_DAILY_BARS } from './lib/candles.js';
   import { getTickers, getSymbols, setMarketData, getTickerData, selectTicker, getSelectedSymbol, loadDemoTickers, clearDemoTickers } from './lib/stores/watchlist.svelte.js';
+  import { pastFalls } from './lib/pastFalls.js';
   import { DEMO_TICKERS, DEMO_MARKET_DATA, DEMO_MARKET_CONTEXT, DEMO_CANDLES, DEMO_QUALITY, DEMO_REVENUE_HISTORY, demoReadings } from './lib/demoData.js';
   import { computeScore, saveBadges, storeScoreSnapshot, setMarketContext, getMarketContext, storeSectorMomentumSnapshot, getSectorMomentumHistory, computeSectorMomentum } from './lib/scoring.js';
   import WatchlistTable from './lib/components/WatchlistTable.svelte';
@@ -349,6 +350,9 @@
         const fin = peekCache('financials', ticker.symbol), earn = peekCache('earnings_hist', ticker.symbol);
         if (fin && earn) Object.assign(results[ticker.symbol], qualityFrom(results[ticker.symbol], fin, earn));
 
+        const falls = cachedPastFalls(ticker.symbol);
+        if (falls) results[ticker.symbol].pastFalls = falls;
+
         // Commit this ticker as soon as its enrichment lands — with a
         // rate-limited TD queue (8 req/min) a full watchlist can take
         // minutes to drain; don't make the UI wait for the last ticker.
@@ -431,7 +435,7 @@
       } catch { /* noop */ }
 
       const FIELDS = ['quote', 'earnings', 'metrics', 'indicators', 'tdQuote', 'weekly', 'setups', 'profile',
-        'rs', 'smartMoney', 'sectorMomentum', 'timingScore', 'qualityScore', 'revenueHistory'];
+        'rs', 'smartMoney', 'sectorMomentum', 'timingScore', 'qualityScore', 'revenueHistory', 'pastFalls'];
       const supplement = {};
       for (const sym of symbols) {
         const d = results[sym], p = prevSupp?.[sym];
@@ -485,6 +489,18 @@
     } catch { /* non-blocking — Long-Term Setup shows "not yet checked" */ }
   }
 
+  // Past falls: in the published snapshot for its stocks; any other one costs a call a week.
+  async function loadPastFalls(symbol) {
+    if (isDemoMode || !hasTDApiKey()) return;
+    const { data: falls } = await fetchPastFalls(symbol);
+    const data = getTickerData(symbol);
+    if (falls && data) setMarketData({ [symbol]: { ...data, pastFalls: falls } });
+  }
+  async function handleExpand(symbol) {
+    await loadQualityScoreForTicker(symbol); // one after the other: each writes the whole ticker
+    await loadPastFalls(symbol);
+  }
+
   function qualityFrom(data, fin, earn) {
     const earnings = Array.isArray(earn) ? earn : null;
     const qualityScore = computeQualityScore({
@@ -524,6 +540,7 @@
       const d = { ...DEMO_MARKET_DATA[symbol], ...demoReadings(symbol) };
       if (daily) {
         d._candles = daily;
+        d.pastFalls = pastFalls(daily.t.map(t => new Date(t * 1000).toISOString().slice(0, 10)), daily.c);
         const anchors = computeChartAnchors(daily);
         if (anchors) d.anchors = anchors;
         const rs = computeRelativeStrength(daily.c, spyCloses);
@@ -855,7 +872,7 @@
       {#if openScan === 'setups'}<SetupRadar bind:collapsed={() => false, (v) => v && closeScan()} />{/if}
       {#if openScan === 'dips'}<DipRadar marketData={marketContextData} bind:collapsed={() => false, (v) => v && closeScan()} />{/if}
       {#if openScan === 'longterm'}<LongTermScanPanel marketContextData={marketContextData} bind:collapsed={() => false, (v) => v && closeScan()} />{/if}
-      <WatchlistTable onTickerAdded={handleRefresh} onTickerExpand={loadQualityScoreForTicker} filterSymbols={tableFilter} onClearFilter={closeScan} />
+      <WatchlistTable onTickerAdded={handleRefresh} onTickerExpand={handleExpand} filterSymbols={tableFilter} onClearFilter={closeScan} />
     {:else}
       <!-- Remounts when demo ends, so an open row drops its sample chart. -->
       {#key isDemoMode}<EtfDashboard />{/key}

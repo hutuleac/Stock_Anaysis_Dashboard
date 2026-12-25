@@ -2,6 +2,13 @@
 
 All notable changes to the Stock Analysis Dashboard. Newest first. The version badge in the app header is read from `package.json`: the minor number moves for each feature round, and patch releases don't change the badge.
 
+## v0.37 (2026-12-25): know the risk first
+
+- **"Cheap, maybe for a reason"** shows as the main risk when a stock's P/E is 25% or more below its own five-year median. On ten years of company filings, profit fell in the year after such a low P/E far more often than for other stocks.
+- **Past falls**: an opened stock shows its deepest fall in up to 20 years, how long it took to come back, and how many times it fell 30% or more. It helps you pick an amount you can live with. It is not a forecast.
+- **`npm run backtest:risk`** holds the test behind both notes.
+- For stocks outside the published list, past falls need a TwelveData key and cost one call a week each.
+
 ## v0.36 (2026-12-25): the score describes, it doesn't predict
 
 - **The score label is neutral.** STRONG is no longer green and WEAK no longer orange or red. We replayed the score on ten years of history and a high one did not beat the average.

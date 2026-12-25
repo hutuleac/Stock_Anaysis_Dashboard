@@ -72,7 +72,7 @@ Available gstack skills:
 
 ---
 
-# Project State — Stock Analysis Dashboard v0.36
+# Project State — Stock Analysis Dashboard v0.37
 
 ## What this is
 
@@ -107,6 +107,7 @@ src/lib/
   candles.js          — tdValuesToCandles(vals): TD → synthetic-candle mapping, shared by all 4 App.svelte call sites; withQuoteBar adds today's quote as the chart's last daily bar (chart only, never the engines)
   chartAnchors.js     — AVWAP / POC / Fib / FVG chart anchors (MIN_BARS 30)
   companySummary.js   — opened row's summary: headline + Quality / Valuation / Growth / Main risk (pure)
+  pastFalls.js        — deepest fall / recovery / count of 30%+ falls from daily closes (pure)
   companyChanges.js   — Today strip, first line: updateLog / groupChanges (new report, Quality gate, profit/revenue turning)
   highlights.js       — Today strip, second line: chart-setup digest
   timingScore.js      — Long-Term Timing Score (0–100): drawdown/oversold/reversal/consolidation/volume/market ctx
@@ -147,7 +148,7 @@ src/lib/
     etflist.svelte.js       — UCITS ETF catalog (+US proxy mapping) + proxy candle data
     prompts.svelte.js       — AI prompt templates (localStorage, seeded from DEFAULT_TEMPLATES)
     tooltip.svelte.js
-tests/                — 35 files, 645 tests (~1s). One test file per lib module, same basename.
+tests/                — 37 files, 653 tests (~1s). One test file per lib module, same basename.
 ```
 
 ## Scoring engine (scoring.js)
@@ -242,6 +243,10 @@ Each proxy also carries display-only `indicators { trendState, wRsi, rangePos52w
 
 **Fundamentals backtest (`scripts/backtest-quality.mjs` + `scripts/edgar.mjs`, `npm run backtest:quality`, v0.33.1):** local only, same `.backtest.local/`. `edgar.mjs` turns SEC company facts into the Finnhub metric shape as known on a past date (rows count from `filed`; TTM = annual + YTD − prior YTD; per-share figures adjusted by the hand-kept `SPLITS` table — **a new split in a tested ticker must be added there**; `OLD_CIK` for re-registered companies). Every 4 weeks since 2016 each rule's stocks are compared with the group average on the same date (S&P 100 of Jan 2016, and the watchlist); p comes from shuffling tickers. Checked against live on Dec 23 2026: all 14 watchlist names on the same side of the Quality 60 gate. Not reproducible from EDGAR: earnings beats (Quality is rescaled from 90 points) and Finnhub's forward-looking `pegTTM`. Outcome: no rule that picks cheap or high-quality names beat the average reliably.
 
+**Risk notes backtest (`scripts/backtest-risk.mjs`, `npm run backtest:risk`, v0.37):** local only, no network. Backs the two risk notes in the summary. A low P/E against the company's own median was followed by lower profit far more often, step by step and in both halves; that finding came from a follow-up, and the check on companies outside the sample was too small to confirm it. The planned version (low P/E plus a quarter below last year) missed its pass mark, so it was not built. Deeper past falls go with deeper falls in the next year, moderately.
+
+**Past falls (`data.pastFalls`, v0.37):** `fetchPastFalls` asks TwelveData for 5000 daily bars (one credit) and stores only the summary under `td_falls_<SYM>`, 7-day TTL. Never cache the raw series, it would fill localStorage. The close snapshot carries it for `watchlist.json` and keeps entries under a week old; `handleRefresh` only reads the cache, and opening a row fetches it for other stocks (TD key needed).
+
 **Main score backtest (`scripts/backtest-score.mjs`, `npm run backtest:score`):** local only, no network, on the data `backtest:quality` downloaded. Runs the real `computeScore` through `replayQuality`'s `visit` hook and compares the top and bottom fifth by score, each badge band, and the score without PEG/P/E or without Quality. Sentiment stays at 50 (no news, sector or macro history), so bands are approximate; read the fifths first. Report: `.backtest.local/report-score.md`. Outcome: a high score did not beat the group average, so describe it as a summary of the company, never as a forecast. Don't tune weights on this one sample.
 
 In the browser (prod only), `seedSnapshot` writes the entries that are newer than this browser's own. Then `handleRefresh({ offline: true })` recomputes every panel with `setNetworkEnabled(false)`: fetchers resolve from cache, quotes come back `stale` from the snapshot, and nothing is spent. That works **with no API keys**: it replaces demo mode whenever a snapshot exists. The header shows "Intraday/Close snapshot · <date time>", amber ⚠ past 4 days; Refresh (keys required) is the live path and clears the label. Offline runs skip `storeScoreSnapshot` (reloads would stack duplicates). F&G and BTC honour `setNetworkEnabled(false)` too — a snapshot view stays on the snapshot's clock. `pruneOrphanedCache` always keeps the sector ETFs (`ALL_SECTOR_ETFS`): it runs while the offline pass is suspended on its first `await`, and once deleted the seeded XLK…XLC quotes before `fetchMarketContext` read them. Sector momentum (`sm_<ETF>`) stores one sample per trading day keyed on the quote's `t`. The snapshot is skipped if this browser refreshed live after it was generated. Tickers not in `watchlist.json` need browser keys. `PriceChart` routes daily timeframes through `fetchTimeSeries` even without a TD key (the seeded cache has them); only intraday (1h) needs a live TD key.
@@ -294,7 +299,7 @@ One colour ramp across the whole card so a colour means the same thing on every 
 
 The expanded row is the primary surface. Desktop order (v0.35): **summary → chart → Entry & Risk | Setups (side by side) → Indicators (closed) → Long-term details (`ltCard`, closed) → AI export**. Mobile: the same order, with Chart and Entry & Risk also collapsible (open). The open/closed state is shared across stocks for the session.
 
-- **Summary** (`companySummary.js`, `summaryCard` snippet): headline + four rows, from data already loaded. `mainRisk` picks the first that applies: losing money, revenue shrinking, EPS down > 10%, quality < 60, P/E ≥ 50% above own median, price > 10% below EMA200. It describes, never advises.
+- **Summary** (`companySummary.js`, `summaryCard` snippet): headline + four rows, from data already loaded. `mainRisk` picks the first that applies: losing money, revenue shrinking, EPS down > 10%, quality < 60, P/E ≥ 25% below own median (`LOW_PE_PCT`, "Cheap, maybe for a reason"), P/E ≥ 50% above own median, price > 10% below EMA200. It describes, never advises.
 - **`statusLabel`** (longTermIndicators.js) is the only way to print a long-term status: ACCUMULATE → "QUALITY + TIMING" (neutral tone, never green), OVERSOLD_BUT_CAUTION → "CHECK QUALITY".
 
 - **Verdict sentence**: `reconcileVerdict(badge, rows)`, one line under the summary, shown only when the short-term score and a chart setup need reconciling. Only setups the radar surfaces (`inRadar`) count. Badge + score + bar live once, in the row above.
@@ -372,7 +377,7 @@ Shown when no API key is set. It used to be static quote/metric literals only, w
 ```bash
 npm install
 npm run dev       # http://localhost:5173
-npm test          # 645 unit tests, ~1s
+npm test          # 653 unit tests, ~1s
 npm run build     # production build → dist/
 npx vite preview --base /Stock_Anaysis_Dashboard/   # prod preview (snapshot path is prod-only); without --base the JS 404s — vite.config sets base for `build` only
 ```
