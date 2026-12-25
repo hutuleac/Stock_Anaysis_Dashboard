@@ -51,6 +51,8 @@ export function replayScore(data, edgar, symbols) {
   });
   const hits = {}, add = (r, s, d) => (hits[r] ??= []).push([s, d]);
   for (const p of points) add(`Badge ${getBadgeStyle(p.full.badge).label}`, p.s, p.d);
+  // Would STRONG mean more from 77 than from 72?
+  for (const p of points) if (p.full.score >= 72) add(p.full.score >= 77 ? 'Badge STRONG, score 77+' : 'Badge STRONG, score 72-76', p.s, p.d);
   for (const [d, l] of Map.groupBy(points, p => p.d)) for (const k of Object.keys(l[0].by)) {
     const f = fifths(l.map(p => [p.s, p.by[k]]));
     f.top.forEach(s => add(`${k}: top fifth`, s, d)); f.bottom.forEach(s => add(`${k}: bottom fifth`, s, d));
