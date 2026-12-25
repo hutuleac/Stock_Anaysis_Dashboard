@@ -30,14 +30,15 @@ describe('demo candle series', () => {
   });
 
   it('keeps OHLC and time-ordering invariants', () => {
+    // One expect at the end: one per bar is tens of thousands of calls and can hit the time limit on a busy machine.
+    const bad = [];
     for (const [sym, c] of Object.entries(DEMO_CANDLES)) {
       for (let i = 0; i < c.c.length; i++) {
-        expect(c.h[i], `${sym}@${i}`).toBeGreaterThanOrEqual(Math.max(c.o[i], c.c[i]));
-        expect(c.l[i], `${sym}@${i}`).toBeLessThanOrEqual(Math.min(c.o[i], c.c[i]));
-        expect(c.v[i], `${sym}@${i}`).toBeGreaterThan(0);
-        if (i) expect(c.t[i], `${sym}@${i}`).toBeGreaterThan(c.t[i - 1]);
+        const ok = c.h[i] >= Math.max(c.o[i], c.c[i]) && c.l[i] <= Math.min(c.o[i], c.c[i]) && c.v[i] > 0 && (!i || c.t[i] > c.t[i - 1]);
+        if (!ok) bad.push(`${sym}@${i}`);
       }
     }
+    expect(bad).toEqual([]);
   });
 
   it('ends each ticker series on the price its quote shows', () => {
