@@ -26,8 +26,8 @@ Forward-looking work only. Shipped features live in the README changelog; curren
 - Cost: **1 call per "Analyze" click, opt-in only**.
 
 ### 2. Test news and analyst signals
-- Quality, P/E vs history, PEG and ACCUMULATE are done, from SEC filings (`npm run backtest:quality`, Dec 2026). Still untested: news, analyst beats, Fear & Greed.
-- **Waiting for the archive won't answer it.** It holds only `watchlist.json`, and a simulation (Dec 2026) showed that a year of so few stocks, which move together, can only prove an edge too large to be realistic. About 90 stocks could show a modest one in the same year. Fear & Greed is one reading for the whole market, so a year of it is too short whatever the number of stocks.
+- Quality, P/E vs history, PEG, ACCUMULATE (`npm run backtest:quality`) and Fear & Greed (`npm run backtest:fear`) are done, Dec 2026. Still untested: news and analyst beats.
+- **Waiting for the archive won't answer it.** It holds only `watchlist.json`, and a simulation (Dec 2026) showed that a year of so few stocks, which move together, can only prove an edge too large to be realistic. About 90 stocks could show a modest one in the same year.
 - **Way forward:** Finnhub's free tier should serve about a year of past company news (check first), enough to test the headline signal now on the S&P 100 group. Local and one-off, needs `FINNHUB_API_KEY` in `.env.local`. The archive stays useful as a record of what the app knew on a day.
 - Cost: about 1,200 calls once, zero in the app.
 
