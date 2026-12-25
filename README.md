@@ -63,7 +63,7 @@ The **Scans** line sums up three watchlist-wide radars. Click one to open it, an
 
 Click any row. It opens with a summary: how good the company is, how it is priced against its own past, how fast it grows, and the main risk. Below it are the chart, where a stop and a target would sit, how much you risk for what you could gain, and which setups are active. Every setup shows what is still **missing**, e.g. `missing: Structure Breakout +3`.
 
-<img src="docs/screenshots/02-deep-dive.png" alt="Opened stock: a summary of quality, valuation, growth and main risk, then the chart, Entry and Risk, setups" width="100%"/>
+<img src="docs/screenshots/02-deep-dive.png" alt="Opened stock: a summary of quality, valuation, growth, main risk, past falls and the index, then the chart, Entry and Risk, setups" width="100%"/>
 
 ### "Is it a company worth holding?"
 
