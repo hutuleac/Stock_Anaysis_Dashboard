@@ -146,7 +146,7 @@ describe('v0.32 prompts', () => {
   });
   it('current defaults differ from legacy bodies, so the store upgrade is a real change', async () => {
     const { LEGACY_PROMPT_BODIES } = await import('../src/lib/legacyPrompts.js');
-    expect(LEGACY_PROMPT_BODIES).toHaveLength(12); // 4 each: before v0.32, v0.32, v0.33
+    expect(LEGACY_PROMPT_BODIES).toHaveLength(16); // 4 each: before v0.32, v0.32, v0.33, v0.34.3
     for (const t of DEFAULT_TEMPLATES) expect(LEGACY_PROMPT_BODIES).not.toContain(t.body);
   });
 });
@@ -190,5 +190,42 @@ describe('prompts agree with the dashboard', () => {
     const data = makeData({ timingScore: { total: 60, label: 'WATCH' }, qualityScore: { total: 80, label: 'HIGH' } });
     expect(buildWatchlistPrompt([{ ticker: TICKER, data }], CTX)).toContain('LT WATCHLIST');
     expect(buildWatchlistPrompt([{ ticker: TICKER, data }], { ...CTX, fearGreedValue: 20 })).toContain('LT QUALITY + TIMING');
+  });
+});
+
+describe('risk notes in the prompts', () => {
+  // Median P/E 50, now 20: 60% below. Revenue also shrinking, so two notes apply.
+  const pe = Array.from({ length: 20 }, (_, i) => ({ period: `20${21 + Math.floor(i / 4)}-0${(i % 4) * 3 + 1}-01`.replace('-010-', '-10-'), v: 50 }));
+  const cheap = (metric = {}, extra = {}) => ({
+    quote: { data: { c: 100 } },
+    metrics: { data: { valuationHistory: { pe, ps: [] }, metric: { peTTM: 20, epsTTM: 5, epsGrowthTTMYoy: 30, revenueGrowthTTMYoy: 12, epsGrowthQuarterlyYoy: -8, revenueGrowthQuarterlyYoy: 4, ...metric } } },
+    ...extra,
+  });
+  const falls = { from: '2006-12-26', years: 20, worst: { pct: 85, high: '2007-10-18', low: '2008-11-20', back: '2016-05-13' }, big: 9 };
+  const line = (s, key) => s.split('\n').find(l => l.startsWith(key));
+
+  it('snapshot carries every note that applies, not only the main one', () => {
+    const s = line(buildStockSnapshot(TICKER, cheap({ revenueGrowthTTMYoy: -3 }), CTX), 'RISK NOTES');
+    expect(s).toContain('Revenue is shrinking (down 3%');
+    expect(s).toContain('Cheap, maybe for a reason (P/E 20.0, usually 50');
+  });
+  it('snapshot carries past falls and the latest quarter', () => {
+    const s = buildStockSnapshot(TICKER, cheap({}, { pastFalls: falls }), CTX);
+    expect(line(s, 'PAST FALLS')).toContain('−85% at worst (Oct 2007 to Nov 2008, back at its high after 8.6 years. 9 falls of 30%+ in 20 years)');
+    expect(line(s, 'LATEST QUARTER')).toContain('EPS -8% · revenue +4%');
+  });
+  it('tells "nothing flagged" apart from "no data"', () => {
+    expect(line(buildStockSnapshot(TICKER, cheap({ peTTM: 48 }), CTX), 'RISK NOTES')).toContain('none flagged');
+    const empty = buildStockSnapshot({ symbol: 'X' }, null, null);
+    expect(line(empty, 'RISK NOTES')).toBe('RISK NOTES: n/a');
+    expect(line(empty, 'PAST FALLS')).toBe('PAST FALLS: n/a');
+  });
+  it('every stock template asks for the notes to be checked', () => {
+    for (const t of DEFAULT_TEMPLATES) expect(t.body).toContain('confirmed / not confirmed / unclear');
+  });
+  it('watchlist line names the risks and the worst fall', () => {
+    const p = buildWatchlistPrompt([{ ticker: TICKER, data: cheap({}, { pastFalls: falls }) }, { ticker: { symbol: 'BBB' }, data: null }], CTX);
+    expect(line(p, 'AMZN')).toContain('risks: Cheap, maybe for a reason · worst fall −85%');
+    expect(line(p, 'BBB')).toContain('risks: n/a · worst fall n/a');
   });
 });

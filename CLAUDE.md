@@ -148,7 +148,7 @@ src/lib/
     etflist.svelte.js       — UCITS ETF catalog (+US proxy mapping) + proxy candle data
     prompts.svelte.js       — AI prompt templates (localStorage, seeded from DEFAULT_TEMPLATES)
     tooltip.svelte.js
-tests/                — 37 files, 653 tests (~1s). One test file per lib module, same basename.
+tests/                — 37 files, 658 tests (~1s). One test file per lib module, same basename.
 ```
 
 ## Scoring engine (scoring.js)
@@ -299,7 +299,7 @@ One colour ramp across the whole card so a colour means the same thing on every 
 
 The expanded row is the primary surface. Desktop order (v0.35): **summary → chart → Entry & Risk | Setups (side by side) → Indicators (closed) → Long-term details (`ltCard`, closed) → AI export**. Mobile: the same order, with Chart and Entry & Risk also collapsible (open). The open/closed state is shared across stocks for the session.
 
-- **Summary** (`companySummary.js`, `summaryCard` snippet): headline + four rows, from data already loaded. `mainRisk` picks the first that applies: losing money, revenue shrinking, EPS down > 10%, quality < 60, P/E ≥ 25% below own median (`LOW_PE_PCT`, "Cheap, maybe for a reason"), P/E ≥ 50% above own median, price > 10% below EMA200. It describes, never advises.
+- **Summary** (`companySummary.js`, `summaryCard` snippet): headline + four rows, from data already loaded. `riskNotes` lists what applies and the summary shows the first: losing money, revenue shrinking, EPS down > 10%, quality < 60, P/E ≥ 25% below own median (`LOW_PE_PCT`, "Cheap, maybe for a reason"), P/E ≥ 50% above own median, price > 10% below EMA200. It describes, never advises.
 - **`statusLabel`** (longTermIndicators.js) is the only way to print a long-term status: ACCUMULATE → "QUALITY + TIMING" (neutral tone, never green), OVERSOLD_BUT_CAUTION → "CHECK QUALITY".
 
 - **Verdict sentence**: `reconcileVerdict(badge, rows)`, one line under the summary, shown only when the short-term score and a chart setup need reconciling. Only setups the radar surfaces (`inRadar`) count. Badge + score + bar live once, in the row above.
@@ -324,7 +324,7 @@ The expanded row's indicator bar carries ~29 cards. An `All | Trend Setup | Pull
 
 ## AI export (export.js)
 
-"Copy for AI" — formats the full dashboard reading for a ticker as plain text and merges it into a user-editable prompt template, for pasting into any external LLM chat. Display-only, zero new API calls. Also: `buildWatchlistPrompt` ("Rank watchlist with AI" above the table, one `buildWatchlistLine` per shown ticker) and `buildEtfPrompt` (Copy for AI in the expanded ETF row) — both fixed templates, not user-editable. The stock snapshot carries LONG-TERM, revenue history, valuation vs 5y median and score trend (`getScoreHistory` passed in). Shipped template bodies from before v0.34.3 live in `legacyPrompts.js`: a stored template still equal to one is upgraded on load, edits are kept. Mobile picks the template via a `<select>` in the action row at the end of the opened stock (not sticky: it covered the content). Clipboard write is `clipboard.js`. Setup and dip readiness in both stock prompts come from `tickerSetups` (radar.js), never `d.setups`, so the prompt matches the table.
+"Copy for AI" — formats the full dashboard reading for a ticker as plain text and merges it into a user-editable prompt template, for pasting into any external LLM chat. Display-only, zero new API calls. Also: `buildWatchlistPrompt` ("Rank watchlist with AI" above the table, one `buildWatchlistLine` per shown ticker) and `buildEtfPrompt` (Copy for AI in the expanded ETF row) — both fixed templates, not user-editable. The stock snapshot carries LONG-TERM, revenue history, valuation vs 5y median and score trend (`getScoreHistory` passed in). Shipped template bodies from before v0.37.1 live in `legacyPrompts.js`: a stored template still equal to one is upgraded on load, edits are kept. Mobile picks the template via a `<select>` in the action row at the end of the opened stock (not sticky: it covered the content). Clipboard write is `clipboard.js`. Risk notes (v0.37.1): `riskNotes(data)` in companySummary.js returns every note that applies; the screen shows the first, both stock prompts list them all with `pastFalls`, and the templates ask the AI to confirm or reject each. Changing a template body means adding the old one to `legacyPrompts.js`. Setup and dip readiness in both stock prompts come from `tickerSetups` (radar.js), never `d.setups`, so the prompt matches the table.
 
 - `buildStockSnapshot(ticker, d, marketCtx)` — plain-text snapshot: price/52w range, score + badge + conviction, technicals with interpretation labels (RSI/MACD/ADX/etc.), weekly Pullback + Momentum setups, fundamentals, RS vs SPY, smart money, dip score, market context (VIX/F&G/SPY trend), days-to-earnings. Every missing/null field renders `n/a` — never throws, so a thin ticker (few bars, no fundamentals) still produces a usable snapshot.
 - `buildPrompt(body, snapshot, symbol)` — substitutes `{{DATA}}`, `{{TICKER}}`, `{{DATE}}` into a template body. Unknown placeholders are left untouched (no silent data loss if a template typos a token).
@@ -377,7 +377,7 @@ Shown when no API key is set. It used to be static quote/metric literals only, w
 ```bash
 npm install
 npm run dev       # http://localhost:5173
-npm test          # 653 unit tests, ~1s
+npm test          # 658 unit tests, ~1s
 npm run build     # production build → dist/
 npx vite preview --base /Stock_Anaysis_Dashboard/   # prod preview (snapshot path is prod-only); without --base the JS 404s — vite.config sets base for `build` only
 ```

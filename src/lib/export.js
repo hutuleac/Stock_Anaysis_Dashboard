@@ -9,10 +9,15 @@ import { pct52wRange } from './indicators.js';
 import { tickerSetups } from './radar.js';
 import { readinessLabel } from './readiness.js';
 import { buildLongTermSetup } from './longTermSetup.js';
+import { pastFallsRow, riskNotes } from './companySummary.js';
 
 const NA = 'n/a';
 // Shared by every template: how to read the snapshot, and the answer shape (phone-first).
-const CONTEXT = `How to read it: I invest on a months-to-years horizon. DASHBOARD SCORE is 0–100 (72+ strong, 58+ good, 42+ neutral, 28+ weak, below that very weak) weighted 55% fundamentals / 35% technicals / 10% sentiment. LONG-TERM is a quality gate (0–100, ≥60 passes) × entry timing (0–100, ≥70 strong). Setup and dip scores are 0–10 with stages None < Early < Forming < Confirmed. They describe the chart pattern; my own backtest found no proven timing value in them, so do not treat them as a reason to buy or sell now. The data is cached and may be a day old — check the live price first and say if it moved materially.`;
+const CONTEXT = `How to read it: I invest on a months-to-years horizon. DASHBOARD SCORE is 0–100 (72+ strong, 58+ good, 42+ neutral, 28+ weak, below that very weak) weighted 55% fundamentals / 35% technicals / 10% sentiment. LONG-TERM is a quality gate (0–100, ≥60 passes) × entry timing (0–100, ≥70 strong). Setup and dip scores are 0–10 with stages None < Early < Forming < Confirmed. They describe the chart pattern; my own backtest found no proven timing value in them, so do not treat them as a reason to buy or sell now. The data is cached and may be a day old — check the live price first and say if it moved materially.
+RISK NOTES are simple rules on that data, not conclusions. "Cheap, maybe for a reason" means the P/E is far below the company's own 5-year median; in my backtest that often came before lower profit, but it is not confirmed on other companies and says nothing about the price. PAST FALLS shows how deep this stock has dropped before, a sense of risk and not a forecast. If a line is n/a, look it up.`;
+// Asked wherever the answer depends on the notes: the point of the export is a second opinion.
+const CHECK_NOTES = `For every note under RISK NOTES, check it against current sources and say confirmed / not confirmed / unclear, with the figure and its date.`;
+const CHECK_CHEAP = `If the P/E is far below its own median, find out why: one-off gains in the last 12 months, profit at a cyclical peak, forward EPS estimates and how they were revised over the last 90 days, guidance.`;
 const FORMAT = `Answer format (I read this on my phone): start with a one-line verdict in bold, then short bullets, under 300 words. Mark what came from my snapshot vs. what you found online, give sources with dates, and say "unknown" rather than guess.`;
 
 function num(v) { return typeof v === 'number' && Number.isFinite(v) ? v : null; }
@@ -89,6 +94,7 @@ export function buildStockSnapshot(ticker, d, marketCtx, scoreHistory = []) {
     `MARKET CONTEXT: vol proxy ${fmt(marketCtx?.vixPrice)} · Fear&Greed ${fg !== null ? `${fg} (${fgZone(fg)})` : NA} · ${marketCtx?.spyDowntrend === true ? 'SPY downtrend' : marketCtx?.spyDowntrend === false ? 'SPY uptrend' : `SPY trend ${NA}`}`,
     `EARNINGS: ${days !== null ? `in ${days} days` : NA}`,
     ...historyLines(d, m, s.score, scoreHistory),
+    ...riskLines(d, m),
   ];
   return lines.join('\n');
 }
@@ -108,6 +114,17 @@ function historyLines(d, m, scoreNow, scoreHistory) {
   return out;
 }
 
+// The notes the opened row shows, all that apply, plus the latest quarter to check them against.
+function riskLines(d, m) {
+  const r1 = (v) => (num(v) === null ? null : Math.round(v * 10) / 10);
+  const notes = riskNotes(d), falls = d?.pastFalls ? pastFallsRow(d.pastFalls) : null;
+  return [
+    `LATEST QUARTER vs a year ago: EPS ${fmtSigned(r1(m.epsGrowthQuarterlyYoy))} · revenue ${fmtSigned(r1(m.revenueGrowthQuarterlyYoy))}`,
+    `RISK NOTES: ${!notes ? NA : notes.length ? notes.map(([k, v]) => (v ? `${k} (${v})` : k)).join(' · ') : 'none flagged by the data I have'}`,
+    `PAST FALLS: ${falls ? `${falls[0]} (${falls[1]})` : NA}`,
+  ];
+}
+
 // One line per ticker for the watchlist-ranking prompt.
 export function buildWatchlistLine(ticker, d, marketCtx) {
   const q = d?.quote?.data ?? {}, m = d?.metrics?.data?.metric ?? {};
@@ -116,8 +133,9 @@ export function buildWatchlistLine(ticker, d, marketCtx) {
   const peg = pe !== null && num(m.epsGrowthTTMYoy) !== null ? computePEG(pe, m.epsGrowthTTMYoy) : null;
   const lt = d ? buildLongTermSetup(d.timingScore ?? null, d.qualityScore ?? null, { fearGreed: num(marketCtx?.fearGreedValue), creditStress: marketCtx?.macro?.creditStress ?? null }) : null;
   const setups = d ? tickerSetups(ticker.symbol, d) : null;
+  const notes = riskNotes(d);
   const su = (key) => d?.setups?.[key] ? `${fmt(setups[key].score)}/10 ${readinessLabel(setups[key].readiness)}` : NA;
-  return `${ticker.symbol}${ticker.sector ? ` (${ticker.sector})` : ''}: ${num(q.c) !== null ? `$${q.c}` : NA} · score ${fmt(s.score)} ${s.badge ? getBadgeStyle(s.badge).label : ''} · LT ${lt ? statusLabel(lt.status) : NA} Q${fmt(d?.qualityScore?.total)} T${fmt(d?.timingScore?.total)} · PEG ${peg !== null ? Math.round(peg * 10) / 10 : NA} · rev ${fmtSigned(m.revenueGrowthTTMYoy)} · RS3m ${fmtSigned(d?.rs?.rs3m)} · pullback ${su('pullback')} · momentum ${su('momentum')}`;
+  return `${ticker.symbol}${ticker.sector ? ` (${ticker.sector})` : ''}: ${num(q.c) !== null ? `$${q.c}` : NA} · score ${fmt(s.score)} ${s.badge ? getBadgeStyle(s.badge).label : ''} · LT ${lt ? statusLabel(lt.status) : NA} Q${fmt(d?.qualityScore?.total)} T${fmt(d?.timingScore?.total)} · PEG ${peg !== null ? Math.round(peg * 10) / 10 : NA} · rev ${fmtSigned(m.revenueGrowthTTMYoy)} · RS3m ${fmtSigned(d?.rs?.rs3m)} · pullback ${su('pullback')} · momentum ${su('momentum')} · risks: ${!notes ? NA : notes.map(n => n[0]).join('; ') || 'none flagged'} · worst fall ${d?.pastFalls ? `−${d.pastFalls.worst.pct}%` : NA}`;
 }
 
 export const WATCHLIST_TEMPLATE = `You are my portfolio strategist. Below is my whole watchlist from my dashboard, taken {{DATE}}, one line per stock.
@@ -126,10 +144,10 @@ export const WATCHLIST_TEMPLATE = `You are my portfolio strategist. Below is my 
 
 My current holdings (optional — fill in or delete): 
 
-How to read it: score 0–100 (≥72 strong long); LT = long-term status, Q = quality (≥60 passes), T = entry timing (≥70 strong); setups 0–10 with stages None < Early < Forming < Confirmed. They describe the chart pattern; my own backtest found no proven timing value in them, so do not treat them as a reason to buy or sell now. Data may be a day old.
+How to read it: score 0–100 (≥72 strong long); LT = long-term status, Q = quality (≥60 passes), T = entry timing (≥70 strong); setups 0–10 with stages None < Early < Forming < Confirmed. They describe the chart pattern; my own backtest found no proven timing value in them, so do not treat them as a reason to buy or sell now. Risks are simple rules on the data, not conclusions: "Cheap, maybe for a reason" = P/E at least 25% below its own 5-year median, which in my backtest often came before lower profit (not confirmed on other companies). Worst fall = deepest drop in up to 20 years. Data may be a day old.
 
 I add money monthly and hold for months to years. Using the data plus current web research:
-1. Top 3 to add money to now, ranked, one line each on why now.
+1. Top 3 to add money to now, ranked, one line each on why now. First check their listed risks against current sources: confirmed, not confirmed or unclear.
 2. Good companies to keep waiting on, and the price or event that would make each a buy.
 3. Names to drop from the watchlist, and why.
 4. Concentration: where several names carry the same risk (sector, theme, macro factor).
@@ -192,8 +210,8 @@ ${CONTEXT}
 Using the snapshot plus current web research:
 1. Thesis: the 2–3 things that drive this stock over the next 1–3 years — bull case and bear case.
 2. Business quality: moat, growth durability, balance sheet. Do you agree with my quality reading?
-3. Valuation: is the P/E / PEG / P/S fair for that growth vs. peers and its own history?
-4. Where my dashboard is wrong or blind: anything in recent news that contradicts the score.
+3. Valuation: is the P/E / PEG / P/S fair for that growth vs. peers and its own history? ${CHECK_CHEAP}
+4. Where my dashboard is wrong or blind: anything in recent news that contradicts the score. ${CHECK_NOTES}
 5. Verdict: accumulate / hold / avoid, and the one fact that would flip it.
 
 ${FORMAT}`,
@@ -209,8 +227,8 @@ ${CONTEXT}
 
 I want to build a long position held for months or longer. Using the snapshot plus the live chart and news:
 1. Is now a good entry, or is it extended? Use the setups, RSI, 52w position and relative strength.
-2. Plan: entry zone (all-in or 2–3 tranches), stop or thesis-invalidation level (respect the weekly ATR), first target, risk:reward.
-3. What would make you wait: a level to buy at, or an event to see first (earnings date, macro data).
+2. Plan: entry zone (all-in or 2–3 tranches), stop or thesis-invalidation level (respect the weekly ATR), first target, risk:reward. Size it so that a repeat of the worst past fall would be bearable.
+3. What would make you wait: a level to buy at, or an event to see first (earnings date, macro data). ${CHECK_NOTES}
 4. Verdict: buy now / buy on a pullback to $X / wait for trigger Y / skip.
 
 ${FORMAT}`,
@@ -225,11 +243,12 @@ ${FORMAT}`,
 ${CONTEXT}
 
 Assume I want to buy and hold. Using current web research:
-1. Top 3–5 risks (company, sector, macro), each rated likelihood × impact.
-2. Red flags my price-and-ratio data cannot see: guidance cuts, accounting or legal issues, insider selling, dilution, debt maturities, customer concentration, competitive threats.
-3. Earnings: date of the next report and how the stock reacted to the last few.
-4. Pre-mortem: if this is down 40% in a year, what most likely caused it?
-5. Conclusion: full / half / starter / no position, and the early-warning signal to watch.
+1. My own notes first. ${CHECK_NOTES} ${CHECK_CHEAP}
+2. Top 3–5 risks (company, sector, macro), each rated likelihood × impact.
+3. Red flags my price-and-ratio data cannot see: guidance cuts, accounting or legal issues, insider selling, dilution, debt maturities, customer concentration, competitive threats.
+4. Earnings: date of the next report and how the stock reacted to the last few.
+5. Pre-mortem: what caused the worst past fall, could it happen again, and if this is down 40% in a year, what most likely caused it?
+6. Conclusion: full / half / starter / no position, and the early-warning signal to watch.
 
 ${FORMAT}`,
   },
@@ -245,7 +264,7 @@ ${CONTEXT}
 Search for {{TICKER}} news from the last 30 days: results and guidance, analyst rating and target changes, insider transactions, product or regulatory news, sector moves.
 1. List the 3–6 items that matter most, newest first, each with date, source and bullish / bearish / neutral.
 2. Did anything happen that my numbers do not reflect yet?
-3. Does the news confirm or contradict the dashboard score?
+3. Does the news confirm or contradict the dashboard score? ${CHECK_NOTES}
 4. One line: has the story changed, and in which direction?
 
 ${FORMAT}`,
