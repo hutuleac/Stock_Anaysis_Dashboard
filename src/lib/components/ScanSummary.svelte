@@ -18,7 +18,7 @@
     spyBelowEma50:  marketData?.spyBelowEma50 ?? null,
   }));
   const longTerm = $derived.by(() => {
-    const ctx = { fearGreed: marketData?.fearGreed?.data?.score ?? null, creditStress: marketData?.macro?.creditStress ?? null };
+    const ctx = { creditStress: marketData?.macro?.creditStress ?? null };
     const rows = list.filter(x => x.data?.timingScore && x.data.quote?.data?.c)
       .map(x => ({ symbol: x.symbol, status: buildLongTermSetup(x.data.timingScore, x.data.qualityScore ?? null, ctx).status }));
     return { total: rows.length, ready: rows.filter(r => r.status === 'ACCUMULATE') };

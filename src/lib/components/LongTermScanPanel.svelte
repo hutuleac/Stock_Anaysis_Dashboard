@@ -10,13 +10,12 @@
   const STATUS_ORDER = ['ACCUMULATE', 'OVERSOLD_BUT_CAUTION', 'WATCHLIST', 'NEUTRAL', 'WAIT', 'INSUFFICIENT_DATA'];
 
   const rows = $derived.by(() => {
-    const fearGreed = marketContextData?.fearGreed?.data?.score ?? null;
     const creditStress = marketContextData?.macro?.creditStress ?? null;
     return getTickers()
       .map(t => {
         const data = getTickerData(t.symbol);
         if (!data?.timingScore || !data.quote?.data?.c) return null; // no candle/price data — nothing to show
-        const setup = buildLongTermSetup(data.timingScore, data.qualityScore ?? null, { fearGreed, creditStress });
+        const setup = buildLongTermSetup(data.timingScore, data.qualityScore ?? null, { creditStress });
         return { symbol: t.symbol, setup };
       })
       .filter(Boolean)

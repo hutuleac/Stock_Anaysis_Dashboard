@@ -13,7 +13,7 @@
 //
 // Limits: no analyst estimates in EDGAR, so Quality is scored on 90 points and rescaled, and PEG
 // uses past growth. Prices exclude dividends. Companies that were bought or went under since 2016
-// are missing. News and Fear & Greed (so the panic boost) are not covered.
+// are missing. News and Fear & Greed are not covered.
 import { writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { DIR, DOW_2016, WATCHLIST, download, forwardReturn, load, mean, mulberry, sliceTo } from './backtest.mjs';

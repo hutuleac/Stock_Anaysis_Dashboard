@@ -299,8 +299,7 @@ export function computeScore(tickerData, marketContext = _marketContext) {
 
   // ── FEAR & GREED MODIFIER ────────────────────────────────────────────────────
   // Extreme Greed: contrarian caution — market likely extended. Fear is not
-  // penalised: on a months-to-years horizon it is opportunity, the same read the
-  // Long-Term engine's panic boost makes (a falling SPY is already the penalty above).
+  // penalised: a falling SPY is already the penalty above.
 
   const fg = marketContext?.fearGreedValue ?? null;
   if (fg !== null && fg > 75 && score > 50) score = Math.max(50, score - 2);

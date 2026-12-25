@@ -2,6 +2,10 @@
 
 All notable changes to the Stock Analysis Dashboard. Newest first. The version badge in the app header is read from `package.json`: the minor number moves for each feature round, and patch releases don't change the badge.
 
+## v0.38.3 (2026-12-26): fear no longer promotes a stock
+
+- **Extreme market fear no longer lifts WATCHLIST to QUALITY + TIMING.** Tested on the S&P 100 since 2016 (`npm run backtest:fear`), the lifted stocks did no better than the rest. Fear & Greed stays on screen and still counts inside the Timing score.
+
 ## v0.38.2 (2026-12-25): every span counts
 
 - **"Against SPY" names every span.** It judged only by the longest one, so a stock behind the index for the last 1 and 5 years could read "Ahead". It now says "Ahead over 10 years, behind over 1 and 5 years", on screen and in the AI prompt.

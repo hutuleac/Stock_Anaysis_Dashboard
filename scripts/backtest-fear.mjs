@@ -1,4 +1,4 @@
-// Backtest of CNN Fear & Greed, the one market reading that moves a status in the app.
+// Backtest of CNN Fear & Greed, the market mood reading of the app.
 //
 //   npm run backtest:fear               download the index history, then report
 //   npm run backtest:fear -- --cached   no network
@@ -7,7 +7,7 @@
 //
 // Fixed before the first run. Main question: after extreme fear (under 25), does SPY do better than
 // after an average day? Pass = above average at 126 and 252 days, in both halves, p <= .05.
-// Then the two rules in the app: WATCHLIST becomes ACCUMULATE under 30, and the score loses 2 points over 75.
+// Then two rules of the app: WATCHLIST became ACCUMULATE under 30 (removed in v0.38.3), and the score loses 2 points over 75.
 //
 // Fear comes in a few long spells, so days are not independent. p slides the whole index history in
 // time against the prices (as in backtest.mjs) and asks how often that does at least as well.
@@ -52,11 +52,11 @@ export function spells(marks, gap = 21) {
   return n;
 }
 
-// Where the app puts a stock, and whether only the fear boost put it there.
+// Where the app puts a stock. The boost itself left the app in v0.38.3 because of this test, so it is kept here:
+// WATCHLIST (which already needs Quality 65+) became ACCUMULATE under 30.
 export function groupOf(timing, quality, fg) {
-  const at = (v) => buildLongTermSetup({ total: timing }, quality == null ? null : { total: quality }, { fearGreed: v }).status;
-  const now = at(fg ?? null), calm = at(null);
-  return now === 'ACCUMULATE' ? (calm === 'ACCUMULATE' ? 'ACCUMULATE by timing' : 'ACCUMULATE by the fear boost') : now === 'WATCHLIST' ? 'WATCHLIST' : null;
+  const { status } = buildLongTermSetup({ total: timing }, quality == null ? null : { total: quality }, null);
+  return status === 'ACCUMULATE' ? 'ACCUMULATE by timing' : status === 'WATCHLIST' ? (fg < 30 ? 'ACCUMULATE by the fear boost' : 'WATCHLIST') : null;
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -86,7 +86,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   for (const H of HORIZONS) line('SPY 5%+ under its high, reading 25+', down.map((v, i) => v <= -5 && fg[i] >= 25), H, ahead[H]);
   for (const H of HORIZONS) line('SPY 5%+ under its high, reading under 25', down.map((v, i) => v <= -5 && fg[i] != null && fg[i] < 25), H, ahead[H]);
 
-  // The boost, through the app's own function: which names fear alone moves to ACCUMULATE.
+  // The boost, on the app's own statuses: which names fear alone moves to ACCUMULATE.
   const read = (l, g) => Object.fromEntries(l.map(s => [s, g(s)]).filter(([, x]) => x));
   const data = read(['SPY', ...SP100_2016], s => load(s, LONG)), edgar = read(SP100_2016, s => loadEdgar(s, EDGAR)), groups = {};
   const res = replayQuality(data, edgar, SP100_2016.filter(s => data[s] && edgar[s]), (x) => {
