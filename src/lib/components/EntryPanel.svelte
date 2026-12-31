@@ -69,7 +69,7 @@
         </dl>
         {#if own.now.report}<p class="text-warning">{own.now.report}</p>{/if}
         {#if !['stop', 'trail'].includes(own.now.status)}
-          <p class="text-text-muted">At your broker: {#if own.now.trailing}a trailing stop {usd(own.now.trailDist)} below the highest price.{:else}a stop order at {usd(own.now.level)}. Once the stock closes above {usd(own.now.trailFrom)}, a trailing stop {usd(own.now.trailDist)} wide takes over.{/if} This page only checks while it is open.</p>
+          <p class="text-text-muted">At your broker: {#if own.now.trailing}a trailing stop {usd(own.now.trailDist)} wide, starting at {usd(own.now.level)}.{:else}a stop order at {usd(own.now.level)}. Once the stock closes above {usd(own.now.trailFrom)}, a trailing stop {usd(own.now.trailDist)} wide takes over.{/if} Brokers usually trail the day's high, not the close, so theirs can trigger earlier. This page only checks while it is open.</p>
         {/if}
       {/if}
       {#if removing}
@@ -127,7 +127,7 @@
     </div>
 
     <p class="text-[13px] text-text-secondary cursor-default" use:tipAction={() => TIPS.exitPlan}>
-      Then a trailing stop <span class="font-mono">{usd(rules.trail * weeklyAtr)}</span> below the highest close, and a review after {rules.review} trading days without a gain.
+      Then a trailing stop <span class="font-mono">{usd(rules.trail * weeklyAtr)} ({(rules.trail * weeklyAtr / price * 100).toFixed(0)}%)</span> below the highest close, and a review after {rules.review} trading days without a gain.
       {#if history}<span class="text-text-muted">Over the prices loaded here, {symbol} reached this stop in {history.pct}% of the {rules.hold}-day holds.</span>{/if}
     </p>
 

@@ -67,7 +67,7 @@ describe('readPosition', () => {
   });
   it('asks for a review when the company got worse, but the stop comes first', () => {
     const p = buy(flat(), { was: { quality: 70, profit: 5, revenue: 5 } }).position, is = { quality: 55, profit: -3, revenue: 5 };
-    expect(read(flat(), p, { is })).toMatchObject({ status: 'company', text: 'Since you bought: Quality fell from 70 to 55, quarterly profit is now falling.' });
+    expect(read(flat(), p, { is })).toMatchObject({ status: 'company', text: 'Since you added it: Quality fell from 70 to 55, quarterly profit is now falling.' });
     expect(read(add(flat(), [96, 97, 91, 95]), p, { is }).status).toBe('stop');
   });
   it('follows a 2-for-1 split', () => {

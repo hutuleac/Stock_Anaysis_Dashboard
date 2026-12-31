@@ -66,7 +66,7 @@ export function stopHistory(c, plan) {
 }
 
 // A purchase with its plan fixed. Returns { position } or { error }.
-// was: how the company looked that day (companyChanges reading). ref: the close before the purchase,
+// was: how the company looked when it was added (companyChanges reading). ref: the close before the purchase,
 // so a later split can be recognised in the adjusted prices.
 export function newPosition({ symbol, price, date, plan, candles: c, was = null, today }) {
   if (!(price > 0) || !/^\d{4}-\d\d-\d\d$/.test(date ?? '')) return { error: 'Enter the price you paid and the date.' };
@@ -106,7 +106,7 @@ export function readPosition(p, { candles: c, is = null, dailyAtr = null, daysTo
   const say = (status, tone, label, text) => ({ ...out, status, tone, label, text });
   if (hit) return say(hit.reason, 'danger', 'Stop crossed', `Your ${hit.reason === 'trail' ? 'trailing stop' : 'stop'} at ${usd(level)} was crossed on ${nice(days[hit.i])}.`);
   const worse = companyWorse(p.was, is);
-  if (worse.length) return say('company', 'caution', 'Review', `Since you bought: ${worse.join(', ')}.`);
+  if (worse.length) return say('company', 'caution', 'Review', `Since you added it: ${worse.join(', ')}.`);
   if (held >= plan.review && price <= entry) return say('time', 'caution', 'Time is up', `No gain after ${held} trading days; your plan allowed ${plan.review}.`);
   if (dailyAtr > 0 && price - level <= dailyAtr) return say('near', 'partial', 'Near stop', `One normal day could reach your stop at ${usd(level)}.`);
   return say('ok', 'neutral', 'On plan', trailing ? `The stop has moved up to ${usd(level)}.` : `The stop stays at ${usd(level)}.`);

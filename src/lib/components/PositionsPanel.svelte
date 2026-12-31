@@ -7,8 +7,13 @@
   import { TIPS } from '../tooltipDefs.js';
 
   // ready: real data, refresh finished.
-  let { ready = false, onNavigate = () => {} } = $props();
+  let { show = true, ready = false, onNavigate = () => {} } = $props();
   const list = $derived(getPositions());
+  // Only what needs a look stays open, so the watchlist keeps its place on the first screen.
+  const urgent = $derived(list.filter(p => p.now.status !== 'ok' || p.now.report).slice(0, 3));
+  const rest = $derived(list.filter(p => !urgent.includes(p)));
+  let showAll = $state(false);
+  const restText = $derived(rest.every(p => p.now.status === 'ok') ? `${rest.length} on plan` : `${rest.length} more`);
   const pct = (v) => `${v < 0 ? '−' : '+'}${Math.abs(v).toFixed(1)}%`;
 
   $effect(() => {
@@ -19,11 +24,13 @@
   });
 </script>
 
-{#if list.length}
+{#if show && list.length}
   <section class="mb-4">
-    <div class="mb-1.5"><span class="text-[12px] uppercase tracking-wider text-text-muted cursor-default" use:tipAction={() => TIPS.positions}>My positions</span></div>
-    <div class="border border-border/60 rounded-lg bg-surface-800/60 divide-y divide-border/40">
-      {#each list as p (p.symbol)}
+    <div class="flex items-center gap-3" class:mb-1.5={urgent.length || showAll}><span class="text-[12px] uppercase tracking-wider text-text-muted cursor-default" use:tipAction={() => TIPS.positions}>My positions</span>
+      {#if rest.length}<button class="text-[13px] font-mono text-text-secondary hover:text-text-primary" aria-expanded={showAll} onclick={() => showAll = !showAll}>{restText} {showAll ? '▾' : '▸'}</button>{/if}
+    </div>
+    {#if urgent.length || showAll}<div class="border border-border/60 rounded-lg bg-surface-800/60 divide-y divide-border/40">
+      {#each showAll ? list : urgent as p (p.symbol)}
         <button class="w-full flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-3 py-2 text-left text-[13px] hover:bg-surface-700/40 transition-colors" onclick={() => onNavigate({ view: 'stocks', symbol: p.symbol })}>
           <span class="w-14 shrink-0 font-mono font-semibold text-text-primary">{p.symbol}</span>
           <span class="sm:w-24 shrink-0"><span class="px-1.5 py-0.5 rounded whitespace-nowrap" style={toneStyle(p.now.tone)}>{p.now.label}</span></span>
@@ -34,6 +41,6 @@
           <span class="basis-full sm:basis-0 sm:grow text-text-secondary">{p.now.text}{#if p.now.report}{' '}<span class="text-warning">{p.now.report}</span>{/if}</span>
         </button>
       {/each}
-    </div>
+    </div>{/if}
   </section>
 {/if}

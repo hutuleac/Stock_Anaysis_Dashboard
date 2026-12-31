@@ -888,8 +888,9 @@
 
     <HighlightsStrip marketData={marketContextData} ready={!isDemoMode && !inFlight && !!lastRefreshed} onNavigate={handleHighlightNav} />
 
+    <!-- Mounted in both views: it also sends the notifications. -->
+    <PositionsPanel show={activeView === 'stocks'} ready={!isDemoMode && !inFlight && !!lastRefreshed} onNavigate={handleHighlightNav} />
     {#if activeView === 'stocks'}
-      <PositionsPanel ready={!isDemoMode && !inFlight && !!lastRefreshed} onNavigate={handleHighlightNav} />
       <ScanSummary marketData={marketContextData} {moves} active={openScan} onSelect={selectScan} />
       {#if openScan === 'setups'}<SetupRadar bind:collapsed={() => false, (v) => v && closeScan()} />{/if}
       {#if openScan === 'dips'}<DipRadar marketData={marketContextData} bind:collapsed={() => false, (v) => v && closeScan()} />{/if}

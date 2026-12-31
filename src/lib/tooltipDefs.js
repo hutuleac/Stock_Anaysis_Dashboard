@@ -651,7 +651,7 @@ export const TIPS = {
     title: 'My positions',
     subtitle: 'What you own, against the plan you fixed',
     category: 'Exit plan',
-    description: 'The stop is set once, from the normal weekly move on the day you bought, and never goes down. When the price rises, a trailing stop follows the highest close. "Review" means the company got worse since you bought, or that time passed without a gain.',
+    description: 'The stop is set once, from the normal weekly move on the day you bought, and never goes down. When the price rises, a trailing stop follows the highest close. "Review" means the company got worse since you added it, or that time passed without a gain.',
     why: 'Checked at every refresh while this page is open. For the hours when it is closed, place the same stop at your broker. Kept in this browser only.',
   },
 
@@ -667,7 +667,7 @@ export const TIPS = {
     subtitle: 'Weeks: 1.5× weekly ATR · Months: 2× · at most 15% · trailing at 3×',
     category: 'Exit plan',
     description: 'Tested on ten years of large US companies, with purchases on ordinary dates. These distances made the worst trades clearly smaller, without costing return when the freed money was invested again. They did not raise returns.',
-    why: 'On fast-growing, jumpy stocks, stops cost part of the gains and helped less against the worst falls: a price that opens far lower goes straight past a stop.',
+    why: 'On fast-growing, jumpy stocks they also made the worst trades smaller, but cost part of the gains. A price that opens far lower after bad news goes straight past a stop.',
   },
 
   radarRsRank: {
