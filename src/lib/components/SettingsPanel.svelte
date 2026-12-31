@@ -37,6 +37,8 @@
 
   let saveMessage = $state('');
   let autoRefreshInterval = $state(parseInt(localStorage.getItem('autoRefreshInterval') || '0'));
+  // Adding a first position turns auto-refresh on, so read it again each time Settings opens.
+  $effect(() => { if (open) autoRefreshInterval = parseInt(localStorage.getItem('autoRefreshInterval') || '0'); });
   let notifyEnabled = $state(localStorage.getItem('notifyEnabled') === 'true');
 
   function saveAutoRefresh(val) {
@@ -229,7 +231,7 @@
       <div class="flex items-center justify-between gap-4">
         <div>
           <p class="text-sm text-text-primary">Browser notifications</p>
-          <p class="text-xs text-text-muted">When something changes in a company on your list (new report, Quality, profit, revenue) — fires only while a dashboard tab is open.</p>
+          <p class="text-xs text-text-muted">When a position reaches a point in its exit plan, or something changes in a company on your list (new report, Quality, profit, revenue) — fires only while a dashboard tab is open.</p>
         </div>
         <button
           class="text-xs px-3 py-1.5 rounded-lg shrink-0 {notifyEnabled ? 'bg-bull-strong/20 text-bull-strong' : 'bg-surface-600 text-text-secondary'}"

@@ -34,6 +34,8 @@ Forward-looking work only. Shipped features live in the README changelog; curren
 
 ## Parked / decided against
 
+- **Scores tuned for weeks to months (Jan 2027):** replayed in `npm run backtest:short`: 14 readings, top and bottom fifth, none passed the mark set before the run. The scores stay.
+- **Profit targets and an exit score (Jan 2027):** in `npm run backtest:exit` a fixed target added nothing over the stop alone. The ETF exit score had no edge either, so stocks don't get one.
 - **More weight for news, insiders or earnings beats (Dec 2026):** replayed in `npm run backtest:news` on the S&P 100 group. None passed the mark set before the run, so their small weights stay. Analyst ratings can't be tested: the free tier keeps 4 months. News covers one year only.
 - **Valuation vs own history in the Long-Term status (Dec 2026):** replayed in `npm run backtest:quality`. Promoting WATCHLIST names with a low P/E would have promoted stocks that did no better than average. Demoting ACCUMULATE names with a high P/E almost never applies, so there is nothing to judge it on. It stays display-only.
 - **STRONG from 77 instead of 72 (Dec 2026):** replayed in `npm run backtest:score`. Stocks at 77+ did no better than those at 72-76, nor than the group. The cut-off stays; the label describes the company, it doesn't pick winners.

@@ -13,6 +13,7 @@ src/lib/
   indicators.js       — all indicator math (RSI, MACD, EMA, ATR, BB, ADX, Stoch) + priceReturn/computeRelativeStrength (RS vs SPY)
   scoring.js          — 9-signal scoring engine, thesis generator, badge logic, market-context holder (set/getMarketContext)
   signals.js          — weekly leading-signal engine (divergence, squeeze, volume, structure → Pullback + Momentum setups)
+  exitPlan.js         — PLANS (weeks/months), walkExit (shared with the backtest), newPosition / readPosition (pure)
   entryPlan.js        — pure stop/target/R:R + price-ladder geometry for EntryPanel
   valuation.js        — PEG ratio (P/E ÷ growth) with null guards; valuationVsHistory (P/E, P/S vs own 5y median, from the metric call's `series`); display-only
   dip.js              — Dip Hunter: quality gate + 9-component 0–10 dip score
@@ -49,7 +50,7 @@ src/lib/
     fred.js           — FRED macro series (dev: vite proxy /fred-api; prod: same-origin macro.json written at deploy by scripts/fetch-macro.mjs from the FRED_API_KEY repo secret, refreshed by a daily cron)
   components/
     WatchlistTable.svelte   — main table + expanded row (incl. Long-Term Setup card, Copy for AI)
-    EntryPanel.svelte       — Entry & Risk: one-line entry→stop→target + R:R, price ladder (1R/2R/3R), daily ATR line
+    EntryPanel.svelte       — Entry & Risk: Weeks/Months levels, price ladder, "I bought this" form; the fixed plan instead when the stock is owned
     PriceChart.svelte       — candlestick + MACD/RSI/BB sub-panes
     FundamentalsBar.svelte  — all indicators displayed inline
     ThesisSummary.svelte    — plain-English score explanation
@@ -60,13 +61,15 @@ src/lib/
     EtfDashboard.svelte     — UCITS ETF table (Stocks|ETFs header toggle) + catalog search add bar
     HighlightsStrip.svelte  — "Today": what changed in your companies, then chart setups (closed) + in-browser notifications
     ScanSummary.svelte      — one-line "Scans" summary; opens one scan panel + filters the watchlist to its tickers
+    PositionsPanel.svelte   — "My positions": state of each exit plan, most urgent first, notifications
     ListMoves.svelte        — "Your list" panel (listMoves.js)
     SettingsPanel.svelte    — API keys, AI prompts, notification toggle
     TooltipOverlay.svelte
   stores/
     watchlist.svelte.js     — ticker list, fetch orchestration
     etflist.svelte.js       — UCITS ETF catalog (+US proxy mapping) + proxy candle data
+    positions.svelte.js     — stocks the user owns + their fixed exit plan (localStorage `positions`)
     prompts.svelte.js       — AI prompt templates (localStorage, seeded from DEFAULT_TEMPLATES)
     tooltip.svelte.js
-tests/                — 43 files, 684 tests (~1s). One test file per lib module, same basename.
+tests/                — 46 files, 705 tests (~1s). One test file per lib module, same basename.
 ```

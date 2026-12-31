@@ -9,7 +9,7 @@ const MARGIN = 2;           // Quality moves a little with the price every day; 
 
 const pct = (v) => `${v > 0 ? '+' : ''}${Math.abs(v) < 1 ? v.toFixed(1) : Math.round(v)}%`;
 
-function reading(data) {
+export function reading(data) {
   const m = data?.metrics?.data?.metric, q = data?.qualityScore, e = data?.earningsHistory?.[0];
   // A score with a part missing (a failed call) would look like a drop.
   const whole = q?.total != null && ['profitability', 'cashFlow', 'earningsQuality'].every(k => q.components?.[k] != null);

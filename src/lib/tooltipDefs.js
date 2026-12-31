@@ -647,6 +647,29 @@ export const TIPS = {
     why: 'Our tests found no buy signal that beats the average. What you can act on is new information: check whether your reason for owning the company still holds. Orange means something got worse.',
   },
 
+  positions: {
+    title: 'My positions',
+    subtitle: 'What you own, against the plan you fixed',
+    category: 'Exit plan',
+    description: 'The stop is set once, from the normal weekly move on the day you bought, and never goes down. When the price rises, a trailing stop follows the highest close. "Review" means the company got worse since you bought, or that time passed without a gain.',
+    why: 'Checked at every refresh while this page is open. For the hours when it is closed, place the same stop at your broker. Kept in this browser only.',
+  },
+
+  positionStop: {
+    title: 'Stop now',
+    subtitle: 'The higher of your first stop and the trailing one',
+    category: 'Exit plan',
+    description: 'It only moves up. Crossed means the low of a day reached it, even if the price recovered later. After bad news the price can open below it, so the real loss can be larger.',
+  },
+
+  exitPlan: {
+    title: 'Exit plan',
+    subtitle: 'Weeks: 1.5× weekly ATR · Months: 2× · at most 15% · trailing at 3×',
+    category: 'Exit plan',
+    description: 'Tested on ten years of large US companies, with purchases on ordinary dates. These distances made the worst trades clearly smaller, without costing return when the freed money was invested again. They did not raise returns.',
+    why: 'On fast-growing, jumpy stocks, stops cost part of the gains and helped less against the worst falls: a price that opens far lower goes straight past a stop.',
+  },
+
   radarRsRank: {
     title: 'RS Rank (3M)',
     subtitle: 'Relative Strength rank within your watchlist',

@@ -1,4 +1,4 @@
-# Project State — Stock Analysis Dashboard v0.38
+# Project State — Stock Analysis Dashboard v0.39
 
 ## What this is
 
@@ -23,7 +23,7 @@ Module documentation lives in `.claude/rules/` and loads by itself when a matchi
 ## Known conventions / gotchas
 
 - `sectorTrend === true` means the sector ETF is in a **downtrend** (confusing name — do not invert). Consistent across `computeScore` and `generateThesis`.
-- **Earnings proximity is not shown in the UI (removed v0.30):** no trade-window box, no Earnings column, no `E 5d` chip, no thesis warning. It never fed a score. `getDaysToEarnings` survives only for the AI export's `days-to-earnings` line — don't reintroduce it as a trade window; the horizon here is months to years.
+- **Earnings proximity is not shown in the UI (removed v0.30):** no trade-window box, no Earnings column, no `E 5d` chip, no thesis warning. It never fed a score. `getDaysToEarnings` feeds the AI export and, since v0.39, one line on **open positions** (a report can jump the price past a stop) — don't reintroduce it as a trade window.
 - `getDaysToEarnings` parses date strings as UTC midnight. In US timezones "today" may return 1 instead of 0 due to `Math.ceil` on a small negative diff — known, not a bug.
 - **`TD_DAILY_BARS` (candles.js, 400)** is the one daily outputsize for every TD fetch *and* the `td_ts_1day_<sym>_1day_<N>` key the startup hydrate reads — a site with its own literal fetches fine but hydrates blank. 400 trading days ≈ 19 monthly bars; monthly RSI(14) needs 15 (250 gave ~12, so Timing's monthly-RSI points were unreachable). The chart's daily timeframes use it too, so opening a chart is a cache hit.
 - TwelveData is rate-limited to 8 calls/min on the free tier. The `twelvedata.svelte.js` queue handles this; do not add raw fetch calls outside it.
@@ -43,14 +43,14 @@ Module documentation lives in `.claude/rules/` and loads by itself when a matchi
 - **`pct52wRange(price, low, high)`** clamps 0–100 (null on `high <= low` or falsy inputs). A live price can exceed the 7-day-cached 52w high on a breakout; this keeps the marker inside the bar.
 - **Cache self-heals under quota pressure.** `writeCache` in both `finnhub.svelte.js` and `twelvedata.svelte.js` catches `QuotaExceededError`, calls the shared `evictStaleCache()` (exported from finnhub, one-way dependency) and retries once before raising the storage-full banner. Eviction is expired-only, not LRU — it won't reclaim space if everything is fresh.
 - **`pruneOrphanedCache` also prunes `sv_` score history** for removed symbols; the 90-day self-trim only runs on write, which stops at removal. It never touches macro/watchlist/API keys. It also drops dead keys (`isDead`: removed features, `td_ts_1day_*` at a length other than `TD_DAILY_BARS`). Settings' `clearApiCache` lists what **is** cache, so a new key holding someone's own data is safe by default; a new cache prefix must be added to `CACHE_KEY`.
-- All persistent state lives in localStorage. Score history keys: `sv_<SYMBOL>` (90-day retention, max 300 snapshots — Score-Z window). Refresh snapshot: `dashboard_supplement`. (Paper trades, price alerts, and the News UI were removed in the post-v0.19 mobile-fit round; the Settings portfolio-positions box and its store, which nothing read, in v0.31 — don't re-document them.)
+- All persistent state lives in localStorage. Score history keys: `sv_<SYMBOL>` (90-day retention, max 300 snapshots — Score-Z window). Refresh snapshot: `dashboard_supplement`. (Paper trades, price alerts, and the News UI were removed in the post-v0.19 mobile-fit round; the Settings portfolio-positions box and its store, which nothing read, in v0.31 — don't re-document them.) **`positions`** (v0.39) is the user's own data: never cache, never in the snapshot.
 
 ## Running locally
 
 ```bash
 npm install
 npm run dev       # http://localhost:5173
-npm test          # 684 unit tests, ~1s
+npm test          # 705 unit tests, ~1s
 npm run build     # production build → dist/
 npx vite preview --base /Stock_Anaysis_Dashboard/   # prod preview (snapshot path is prod-only); without --base the JS 404s — vite.config sets base for `build` only
 ```

@@ -1,11 +1,10 @@
 // Entry plan for the expanded row: stop, target, R:R and the price-ladder
 // geometry, in one pure function so the panel only formats.
-// Stop = entry − 2× weekly ATR (horizon-appropriate for multi-week holds);
+// Stop = entry − risk (stopDistance in exitPlan.js: ATR-based, with a cap);
 // target = most significant swing high (chartAnchors fib.swingHigh), used only
 // when it sits above entry. Ladder spans stop → max(3R, target).
-export function entryPlan({ price, weeklyAtr, target = null }) {
+export function entryPlan({ price, weeklyAtr, target = null, risk = 2 * weeklyAtr }) {
   if (!(price > 0) || !(weeklyAtr > 0)) return null;
-  const risk = 2 * weeklyAtr;
   const stop = price - risk;
   if (stop <= 0) return null;
   const tgt = target > price ? target : null;
