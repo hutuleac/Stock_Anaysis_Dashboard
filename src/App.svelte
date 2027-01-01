@@ -5,6 +5,7 @@
   import { fetchMacroContext, readMacroFromCache } from './lib/api/fred.js';
   import { detectMarketRegime } from './lib/macro.js';
   import { seedSnapshot } from './lib/snapshot.js';
+  import { marketTrends } from './lib/trends.js';
   import { getMarketStatus } from './lib/marketHours.js';
   import { computeIndicatorsFromCandles, computeWeeklyTrend, computeRelativeStrength, computeBreadth, resampleWeekly, realizedVol, emaArray } from './lib/indicators.js';
   import { computeSetupSignals } from './lib/signals.js';
@@ -75,6 +76,10 @@
   const moves = $derived.by(() => {
     void [lastRefreshed, inFlight, isDemoMode];
     return listMoves(Object.fromEntries(getSymbols().map(s => [s, cachedDailyCloses(s)])), cachedDailyCloses('SPY'));
+  });
+  const marketLines = $derived.by(() => {
+    void [lastRefreshed, inFlight, isDemoMode];
+    return marketTrends(cachedDailyCloses('SPY'));
   });
   $effect(() => { setPositionsDemo(isDemoMode); });
   // Remembered per browser, never in demo mode or halfway through a refresh.
@@ -890,7 +895,7 @@
   {/if}
 
   <!-- Market Context Bar -->
-  <MarketContextBar marketData={marketContextData} bind:collapsed={marketBarCollapsed} />
+  <MarketContextBar marketData={marketContextData} trends={marketLines} bind:collapsed={marketBarCollapsed} />
 
   <!-- Main content -->
   <main class="max-w-[1800px] mx-auto px-2 sm:px-4 py-4 sm:py-6">

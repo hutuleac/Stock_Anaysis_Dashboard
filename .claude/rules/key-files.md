@@ -27,6 +27,7 @@ src/lib/
   pastFalls.js        — deepest fall / recovery / count of 30%+ falls from daily closes (pure)
   longReturns.js      — price change over 1/5/10 years, and the "Against SPY" row (pure)
   macroPanel.js       — Macro panel: rates / inflation / jobs / money rows, next release dates (pure; display-only)
+  trends.js           — one-year line + word (now vs 3 months ago) for the market tiles and macro rows (pure; display-only)
   listMoves.js        — how many separate bets the watchlist is, from cached daily closes (pure)
   listLog.js          — how that number changed: your edits vs the market (pure; localStorage `listLog`, per browser)
   companyChanges.js   — Today strip, first line: updateLog / groupChanges (new report, Quality gate, profit/revenue turning)
@@ -63,6 +64,7 @@ src/lib/
     HighlightsStrip.svelte  — "Today": what changed in your companies, then chart setups (closed) + in-browser notifications
     ScanSummary.svelte      — one-line "Scans" summary; opens one scan panel + filters the watchlist to its tickers
     PositionsPanel.svelte   — "My positions": state of each exit plan, most urgent first, notifications
+    TrendLine.svelte        — the small one-year line and its word (trends.js)
     ListMoves.svelte        — "Your list" panel (listMoves.js)
     SettingsPanel.svelte    — API keys, AI prompts, notification toggle
     TooltipOverlay.svelte
@@ -72,5 +74,5 @@ src/lib/
     positions.svelte.js     — stocks the user owns + their fixed exit plan (localStorage `positions`)
     prompts.svelte.js       — AI prompt templates (localStorage, seeded from DEFAULT_TEMPLATES)
     tooltip.svelte.js
-tests/                — 47 files, 717 tests (~1s). One test file per lib module, same basename.
+tests/                — 48 files, 728 tests (~1s). One test file per lib module, same basename.
 ```

@@ -1,5 +1,6 @@
 // The Macro panel: rates, inflation, jobs and money as plain numbers, plus the next
 // release dates. Information only: nothing here feeds a score (pure, no network).
+import { PACE, trendOf } from './trends.js';
 
 // Used until the deploy finds newer dates (FRED, and the Fed's own calendar), which
 // win per release. 2027 sources: the White House schedule of principal federal economic
@@ -54,14 +55,18 @@ const growth = (s, from = s?.[0]) => { const a = yearAgo(s, from); return a?.val
 const day = (d) => `${MONTHS[+d.slice(5, 7) - 1]} ${+d.slice(8, 10)}`;
 const month = (d) => `${MONTHS[+d.slice(5, 7) - 1]} ${d.slice(0, 4)}`;
 
+const line = (s, f = (o) => o.value) => (s ?? []).map((o, i) => [o.date, f(o, i)]).reverse();
+const average = (s, n) => line(s, (_, i) => (i + n <= s.length ? s.slice(i, i + n).reduce((a, o) => a + o.value, 0) / n : null));
+
 const rate = (s, dated) => s?.[0] && {
+  trend: trendOf(line(s), 0.15),
   value: `${s[0].value.toFixed(2)}%`, date: dated(s[0].date),
   compare: yearAgo(s) && `${yearAgo(s).value.toFixed(2)}% a year ago`,
 };
 const yearly = (s) => {
   const now = growth(s); if (now == null) return null;
   const before = growth(s, yearAgo(s));
-  return { value: `${signed(now)}%`, date: `year to ${month(s[0].date)}`, compare: before == null ? null : `${signed(before)}% a year ago` };
+  return { trend: trendOf(line(s, o => growth(s, o)), 0.3, { words: PACE }), value: `${signed(now)}%`, date: `year to ${month(s[0].date)}`, compare: before == null ? null : `${signed(before)}% a year ago` };
 };
 
 function twoYearNote(two, fed) {
@@ -74,7 +79,7 @@ function twoYearNote(two, fed) {
 // [{ title, rows: [{ key, label, value, date, compare, note }] }]; a series without data leaves its row out.
 export function macroGroups(series) {
   const s = series ?? {}, jobs = s.PAYEMS, claims = s.ICSA?.[0], fed = s.WALCL?.[0], out = s.UNRATE?.[0];
-  const row = (key, label, data, note) => data && { key, label, note, compare: null, ...data };
+  const row = (key, label, data, note) => data && { key, label, note, compare: null, trend: null, ...data };
   const groups = [
     ['Rates', [
       row('fed', 'Fed rate', rate(s.FEDFUNDS, month), 'Set by the Fed. Other borrowing costs follow it.'),
@@ -90,14 +95,17 @@ export function macroGroups(series) {
     ['Jobs', [
       row('jobs', 'New jobs', jobs?.length >= 2 && {
         value: count((jobs[0].value - jobs[1].value) * 1000).replace(/^(?=[1-9])/, '+'), date: month(jobs[0].date),
+        trend: trendOf(line(jobs, (o, i) => (i + 3 < jobs.length ? (o.value - jobs[i + 3].value) / 3 : null)), 30),
         compare: jobs.length >= 4 ? `${count((jobs[0].value - jobs[3].value) * 1000 / 3).replace(/^(?=[1-9])/, '+')} a month over 3 months` : null,
-      }, 'Jobs added or lost in the month. Often revised later.'),
-      row('unemployment', 'Unemployment', out && { value: `${out.value.toFixed(1)}%`, date: month(out.date), compare: yearAgo(s.UNRATE) && `${yearAgo(s.UNRATE).value.toFixed(1)}% a year ago` }, 'Moves slowly, and usually rises after a slowdown has started.'),
-      row('claims', 'Weekly jobless claims', claims && { value: count(claims.value), date: `week to ${day(claims.date)}`, compare: yearAgo(s.ICSA) && `${count(yearAgo(s.ICSA).value)} a year ago` }, 'New requests for unemployment pay. The quickest sign of layoffs.'),
+      }, 'Jobs added or lost in the month. Often revised later, so the line is a 3-month average.'),
+      row('unemployment', 'Unemployment', out && { trend: trendOf(line(s.UNRATE), 0.2), value: `${out.value.toFixed(1)}%`, date: month(out.date), compare: yearAgo(s.UNRATE) && `${yearAgo(s.UNRATE).value.toFixed(1)}% a year ago` }, 'Moves slowly, and usually rises after a slowdown has started.'),
+      row('claims', 'Weekly jobless claims', claims && { trend: trendOf(average(s.ICSA, 4), 0.05, { relative: true }), value: count(claims.value), date: `week to ${day(claims.date)}`, compare: yearAgo(s.ICSA) && `${count(yearAgo(s.ICSA).value)} a year ago` }, 'New requests for unemployment pay. The quickest sign of layoffs. The line is a 4-week average.'),
     ]],
-    ['Money', [
+    ['Money and credit', [
       row('m2', 'Money supply (M2)', yearly(s.M2SL), 'Cash, deposits and similar money in the economy.'),
-      row('balance', 'Fed balance sheet', fed && { value: `$${(fed.value / 1e6).toFixed(2)}T`, date: day(fed.date), compare: growth(s.WALCL) == null ? null : `${signed(growth(s.WALCL))}% in a year` }, 'Grows when the Fed adds money, shrinks when it takes money out.'),
+      row('balance', 'Fed balance sheet', fed && { trend: trendOf(line(s.WALCL), 0.01, { relative: true }), value: `$${(fed.value / 1e6).toFixed(2)}T`, date: day(fed.date), compare: growth(s.WALCL) == null ? null : `${signed(growth(s.WALCL))}% in a year` }, 'Grows when the Fed adds money, shrinks when it takes money out.'),
+      row('credit', 'Credit spread', rate(s.BAMLH0A0HYM2, day), 'Extra interest that weaker companies pay. It jumps when lenders get nervous.'),
+      row('gap', '10Y–2Y gap', rate(s.T10Y2Y, day), 'Ten-year minus two-year yield. Below zero has often come before a recession.'),
     ]],
   ];
   return groups.map(([title, rows]) => ({ title, rows: rows.filter(Boolean) })).filter(g => g.rows.length);

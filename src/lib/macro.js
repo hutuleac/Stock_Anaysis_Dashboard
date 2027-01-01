@@ -12,8 +12,8 @@ export const PANEL_SERIES = ['DGS2', 'DGS10', 'DFII10', 'CPILFESL', 'PPIFIS', 'P
 
 // Two years of months give "a year ago" for a yearly change; daily and weekly series need a year.
 export const SERIES_LIMIT = {
-  BAMLH0A0HYM2: 30, CPIAUCSL: 26, CPILFESL: 26, PPIFIS: 26, M2SL: 26,
-  DGS2: 270, DGS10: 270, DFII10: 270, ICSA: 56, WALCL: 56,
+  BAMLH0A0HYM2: 270, T10Y2Y: 270, PAYEMS: 17, CPIAUCSL: 26, CPILFESL: 26, PPIFIS: 26, M2SL: 26,
+  DGS2: 270, DGS10: 270, DFII10: 270, ICSA: 60, WALCL: 56,
 };
 
 // FRED marks missing observations with the string '.' (weekends/holidays on

@@ -2,6 +2,13 @@
 
 All notable changes to the Stock Analysis Dashboard. Newest first. The version badge in the app header is read from `package.json`: the minor number moves for each feature round, and patch releases don't change the badge.
 
+## v0.41.0 (2027-01-01): trends, not just numbers
+
+- **A one-year line and a trend word** on every Macro number and on the Volatility, SPY, Fear & Greed and Macro tiles. The word compares now with 3 months ago ("Falling, was rising"); small moves count as flat.
+- The Macro panel also shows the credit spread and the 10Y–2Y gap.
+- The Fear & Greed line appears once its one-year history has been saved.
+- For information only: no score changed.
+
 ## v0.40.1 (2027-01-01): the Macro panel fills in without a refresh
 
 - In a browser that had refreshed live after the last snapshot, the panel showed 3 of its 12 numbers until the next refresh.
