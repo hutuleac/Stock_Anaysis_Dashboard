@@ -2,6 +2,10 @@
 
 All notable changes to the Stock Analysis Dashboard. Newest first. The version badge in the app header is read from `package.json`: the minor number moves for each feature round, and patch releases don't change the badge.
 
+## v0.39.2 (2027-01-01): two default stocks removed
+
+- SNOW and PANW leave the default list and the published snapshot. A list already saved in your browser stays as it is.
+
 ## v0.39.1 (2027-01-01): ten more default stocks
 
 - PLTR, TSM, FTNT, SKM, SNOW, CRWD, ANT, SPCX, PANW and CBRS join the default list and the published snapshot. A list already saved in your browser stays as it is.
