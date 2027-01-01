@@ -1,4 +1,4 @@
-# Project State — Stock Analysis Dashboard v0.40
+# Project State — Stock Analysis Dashboard v0.41
 
 ## What this is
 
@@ -50,7 +50,7 @@ Module documentation lives in `.claude/rules/` and loads by itself when a matchi
 ```bash
 npm install
 npm run dev       # http://localhost:5173
-npm test          # 717 unit tests, ~1s
+npm test          # 728 unit tests, ~1s
 npm run build     # production build → dist/
 npx vite preview --base /Stock_Anaysis_Dashboard/   # prod preview (snapshot path is prod-only); without --base the JS 404s — vite.config sets base for `build` only
 ```

@@ -205,6 +205,14 @@ describe('parseFearGreed', () => {
     ]);
   });
 
+  it('keeps one reading a week of the year, newest included, oldest first', () => {
+    const day = 86400000, t0 = Date.parse('2026-12-01');
+    const data = Array.from({ length: 11 }, (_, i) => ({ x: t0 + i * day, y: 40 + i + 0.4 }));
+    const fg = parseFearGreed({ fear_and_greed: { score: 50 }, fear_and_greed_historical: { data } });
+    expect(fg.history).toEqual([['2026-12-01', 40], ['2026-12-06', 45], ['2026-12-11', 50]]);
+    expect(parseFearGreed({ fear_and_greed: { score: 50 } }).history).toEqual([]);
+  });
+
   it('throws on an unexpected shape so the stale cache is used', () => {
     expect(() => parseFearGreed({})).toThrow();
   });

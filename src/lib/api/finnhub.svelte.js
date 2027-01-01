@@ -451,6 +451,12 @@ const FG_COMPONENTS = {
 };
 const roundOrNull = (v) => Number.isFinite(v) ? Math.round(v) : null;
 
+// CNN's year of daily readings, one a week with the newest kept: [['2026-12-30', 41], …] oldest first.
+function fearGreedHistory(data) {
+  const all = (Array.isArray(data) ? data : []).filter(p => Number.isFinite(p?.x) && Number.isFinite(p?.y)).sort((a, b) => a.x - b.x);
+  return all.filter((_, i) => (all.length - 1 - i) % 5 === 0).map(p => [new Date(p.x).toISOString().slice(0, 10), Math.round(p.y)]);
+}
+
 export function parseFearGreed(json) {
   const fg = json?.fear_and_greed;
   if (!fg?.score) throw new Error('Unexpected F&G shape');
@@ -463,6 +469,7 @@ export function parseFearGreed(json) {
       month: roundOrNull(fg.previous_1_month),
       year:  roundOrNull(fg.previous_1_year),
     },
+    history: fearGreedHistory(json.fear_and_greed_historical?.data),
     components: Object.entries(FG_COMPONENTS)
       .filter(([k]) => Number.isFinite(json[k]?.score))
       .map(([k, name]) => ({ name, score: Math.round(json[k].score), rating: json[k].rating ?? '' })),

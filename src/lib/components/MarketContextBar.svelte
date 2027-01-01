@@ -2,8 +2,10 @@
   import { tooltip as tipAction } from '../actions/tooltip.js';
   import { TIPS } from '../tooltipDefs.js';
   import { nextReleases } from '../macroPanel.js';
+  import { fearGreedTrend } from '../trends.js';
+  import TrendLine from './TrendLine.svelte';
 
-  let { marketData = null, collapsed = $bindable(false) } = $props();
+  let { marketData = null, trends = null, collapsed = $bindable(false) } = $props();
 
   const SECTOR_NAMES = {
     XLK: 'Tech', XLF: 'Finance', XLV: 'Health', XLY: 'Consumer',
@@ -135,6 +137,8 @@
   let macroInfo = $derived(getMacroInfo(marketData?.macro ?? null));
   let macroPanel = $derived(marketData?.macroPanel ?? null);
   let showMacro = $state(false);
+  let fgTrend = $derived(fearGreedTrend(marketData?.fearGreed?.data));
+  let gapTrend = $derived(macroPanel?.groups.flatMap(g => g.rows).find(r => r.key === 'gap')?.trend ?? null);
   let releases = $derived(showMacro ? nextReleases(macroPanel?.releases) : []);
   const inDays = (n) => (n === 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`);
   const shortDay = (d) => new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
@@ -201,6 +205,7 @@
           use:tipAction={() => ({ ...TIPS.vix, current: vixInfo.level !== 'unknown' ? { value: vixInfo.value, label: vixInfo.label, color: vixInfo.hex } : undefined })}>
           {@render tileHeader(vixInfo, 'Volatility')}
           <span class="text-[12px] text-text-muted sm:truncate">{vixInfo.sub}</span>
+          <TrendLine trend={trends?.volatility} />
         </div>
 
         <!-- SPY Trend -->
@@ -208,6 +213,7 @@
           use:tipAction={() => ({ ...TIPS.spyTrend, levels: internals.length ? internals : TIPS.spyTrend.levels, current: spyInfo.sub ? { value: spyInfo.value, label: spyInfo.label, color: spyInfo.hex } : undefined })}>
           {@render tileHeader(spyInfo, 'SPY Trend')}
           {#if spyInfo.sub}<span class="text-[12px] text-text-muted font-mono sm:truncate">{spyInfo.sub}{#if internals.length}<span class="font-sans"> · + {internals.map(i => i.range.toLowerCase()).join(', ')}</span>{/if}</span>{/if}
+          <TrendLine trend={trends?.spy} />
         </div>
 
         <!-- Fear & Greed -->
@@ -215,15 +221,10 @@
           <div class="bg-surface-800 px-3 py-2 flex flex-col gap-0.5 cursor-default min-w-0"
             use:tipAction={() => ({ ...TIPS.fearGreed, levels: fgLevels.length ? fgLevels : TIPS.fearGreed.levels, current: { value: String(fgInfo.score), label: fgInfo.label, color: fgInfo.hex } })}>
             {@render tileHeader({ ...fgInfo, value: String(fgInfo.score) }, 'Fear & Greed')}
-            <div class="w-full max-w-24 h-1 bg-surface-700 rounded-full overflow-hidden mt-0.5">
-              <div
-                class="h-full rounded-full transition-all {fgInfo.dot}"
-                style="width: {fgInfo.score}%"
-              ></div>
-            </div>
             <span class="text-[12px] text-text-muted font-mono sm:truncate">
               {#if fgInfo.sub}{fgInfo.sub}&nbsp;·&nbsp;{/if}<a href="https://edition.cnn.com/markets/fear-and-greed" target="_blank" rel="noopener noreferrer" class="font-sans underline hover:text-text-secondary">CNN ↗</a>
             </span>
+            <TrendLine trend={fgTrend} />
           </div>
         {/if}
 
@@ -233,6 +234,7 @@
             aria-expanded={showMacro} aria-controls="macro-panel" onclick={() => showMacro = !showMacro}>
             {@render tileHeader(macroInfo, 'Macro · 10Y–2Y')}
             {#if macroInfo.sub}<span class="text-[12px] text-text-muted font-mono sm:truncate max-w-full">{macroInfo.sub}</span>{/if}
+            <div class="w-full"><TrendLine trend={gapTrend} /></div>
             <span class="absolute right-3 top-2 text-xs text-text-muted transition-transform {showMacro ? 'rotate-180' : ''}">▾</span>
           </button>
         {:else if macroInfo}
@@ -265,6 +267,7 @@
                       <span class="text-sm font-mono font-semibold text-text-primary shrink-0">{r.value}</span>
                     </div>
                     <div class="flex justify-between gap-3 text-[12px] text-text-muted"><span>{r.date}</span>{#if r.compare}<span class="text-right">{r.compare}</span>{/if}</div>
+                    <TrendLine trend={r.trend} />
                     <p class="text-[12px] text-text-muted mt-0.5">{r.note}</p>
                   </div>
                 {/each}
@@ -272,6 +275,7 @@
             {/each}
           </div>
           <p class="mt-2 pt-2 border-t border-border/40 text-[12px] text-text-muted">
+            Lines show the last year. The word compares now with 3 months ago; small moves count as flat.
             For information: these numbers do not change the scores, except the
             <span class="underline decoration-dotted cursor-help" use:tipAction={macroTip}>Fed rate, 10Y–2Y gap and credit spread</span>. Source: FRED.
           </p>
