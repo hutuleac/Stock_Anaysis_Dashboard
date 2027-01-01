@@ -2,6 +2,10 @@
 
 All notable changes to the Stock Analysis Dashboard. Newest first. The version badge in the app header is read from `package.json`: the minor number moves for each feature round, and patch releases don't change the badge.
 
+## v0.40.1 (2027-01-01): the Macro panel fills in without a refresh
+
+- In a browser that had refreshed live after the last snapshot, the panel showed 3 of its 12 numbers until the next refresh.
+
 ## v0.40.0 (2027-01-01): the economy, in plain numbers
 
 - **Macro panel.** Tap the Macro tile for rates (Fed, 2-year, 10-year, 10-year after inflation), inflation (CPI, CPI without food and energy, PPI), jobs (new jobs, unemployment, weekly claims) and money (M2, Fed balance sheet). Each has its date, a comparison and one plain sentence.
