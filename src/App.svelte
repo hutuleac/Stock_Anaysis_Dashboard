@@ -179,6 +179,7 @@
       try {
         marketContextData = await fetchMarketContext();
         marketContextData.macro = macroCtx?.regime ?? null; // for the Macro tile
+        marketContextData.macroPanel = macroCtx?.panel ?? null;
         // Push regime context into scoring engine — all computeScore() calls
         // this session will automatically use regime-aware weights + penalties.
         setMarketContext({
@@ -643,6 +644,7 @@
             marketContextData = sup.marketContextData;
             if (!macroCtx) macroCtx = readMacroFromCache(); // startup: cached FRED data only, no network
             marketContextData.macro = macroCtx?.regime ?? marketContextData.macro ?? null;
+            marketContextData.macroPanel = macroCtx?.panel ?? marketContextData.macroPanel ?? null;
             setMarketContext({
               vixPrice:       sup.marketContextData.volProxy ?? null,
               spyDowntrend:   sup.marketContextData.spyBelowEma50

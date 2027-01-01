@@ -1,4 +1,4 @@
-// FRED macroeconomic series — CPI, Fed Funds rate, unemployment, 10Y-2Y spread.
+// FRED macroeconomic series: those behind the macro regime, and those the Macro panel only shows.
 // FRED's API sends no CORS headers, so the browser cannot call it directly:
 // dev goes through the Vite proxy (/fred-api → api.stlouisfed.org); production
 // reads macro.json, a same-origin snapshot the deploy workflow fetches daily
@@ -6,7 +6,8 @@
 // Failures degrade to stale cache, then null — same pattern as the CNN Fear &
 // Greed fetch.
 
-import { parseFredObservations, deriveMacroRegime, FRED_SERIES, SERIES_LIMIT } from '../macro.js';
+import { parseFredObservations, deriveMacroRegime, FRED_SERIES, PANEL_SERIES, SERIES_LIMIT } from '../macro.js';
+import { macroGroups } from '../macroPanel.js';
 
 const FRED_TTL = 86400; // 24h — these series update monthly (T10Y2Y daily)
 
@@ -86,21 +87,34 @@ export async function fetchFredSeries(seriesId) {
   }
 }
 
-// Fetches all four series (cache-first, parallel — FRED is a separate host,
-// no Finnhub/TwelveData rate budget consumed) and derives the macro regime.
+const ALL_SERIES = [...FRED_SERIES, ...PANEL_SERIES];
+const RELEASES_KEY = 'fred_releases';
+const context = (series, releases) => {
+  const groups = macroGroups(series);
+  return { series, regime: deriveMacroRegime(series), panel: groups.length ? { groups, releases } : null };
+};
+function readReleases() {
+  try { return JSON.parse(localStorage.getItem(RELEASES_KEY))?.data ?? null; } catch { return null; }
+}
+
+// Fetches every series (cache-first, parallel — FRED is a separate host, no
+// Finnhub/TwelveData rate budget consumed), then derives the macro regime and the panel.
 export async function fetchMacroContext() {
   const series = {};
-  await Promise.all(FRED_SERIES.map(async (id) => {
+  await Promise.all(ALL_SERIES.map(async (id) => {
     series[id] = (await fetchFredSeries(id)).data;
   }));
-  return { series, regime: deriveMacroRegime(series) };
+  // Release dates come with the same macro.json, so only when it was loaded this time.
+  const releases = (await snapshot?.catch(() => null))?.releases;
+  if (releases) writeCache(RELEASES_KEY, releases);
+  return context(series, releases ?? readReleases());
 }
 
 // Sync, startup hydrate — reads whatever is cached regardless of TTL,
 // mirroring hydrateFromCache in finnhub.svelte.js. No network.
 export function readMacroFromCache() {
   const series = {};
-  for (const id of FRED_SERIES) {
+  for (const id of ALL_SERIES) {
     try {
       const raw = localStorage.getItem(cacheKey(id));
       series[id] = raw ? JSON.parse(raw).data : null;
@@ -108,5 +122,5 @@ export function readMacroFromCache() {
       series[id] = null;
     }
   }
-  return { series, regime: deriveMacroRegime(series) };
+  return context(series, readReleases());
 }

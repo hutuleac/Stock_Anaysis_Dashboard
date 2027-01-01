@@ -2,6 +2,12 @@
 
 All notable changes to the Stock Analysis Dashboard. Newest first. The version badge in the app header is read from `package.json`: the minor number moves for each feature round, and patch releases don't change the badge.
 
+## v0.40.0 (2027-01-01): the economy, in plain numbers
+
+- **Macro panel.** Tap the Macro tile for rates (Fed, 2-year, 10-year, 10-year after inflation), inflation (CPI, CPI without food and energy, PPI), jobs (new jobs, unemployment, weekly claims) and money (M2, Fed balance sheet). Each has its date, a comparison and one plain sentence.
+- **Coming up.** Days until the next jobs report, CPI, PPI and Fed decision.
+- For information only: no score changed.
+
 ## v0.39.2 (2027-01-01): two default stocks removed
 
 - SNOW and PANW leave the default list and the published snapshot. A list already saved in your browser stays as it is.

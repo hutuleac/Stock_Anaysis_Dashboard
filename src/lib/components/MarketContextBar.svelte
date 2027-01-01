@@ -1,6 +1,7 @@
 <script>
   import { tooltip as tipAction } from '../actions/tooltip.js';
   import { TIPS } from '../tooltipDefs.js';
+  import { nextReleases } from '../macroPanel.js';
 
   let { marketData = null, collapsed = $bindable(false) } = $props();
 
@@ -132,6 +133,12 @@
   let spyInfo  = $derived(getSpyInfo(marketData?.spy?.data ?? null));
   let btcInfo  = $derived(getBtcInfo(marketData?.btc?.data ?? null));
   let macroInfo = $derived(getMacroInfo(marketData?.macro ?? null));
+  let macroPanel = $derived(marketData?.macroPanel ?? null);
+  let showMacro = $state(false);
+  let releases = $derived(showMacro ? nextReleases(macroPanel?.releases) : []);
+  const inDays = (n) => (n === 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`);
+  const shortDay = (d) => new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  const macroTip = () => ({ ...TIPS.macro, current: { value: macroInfo.value, label: macroInfo.label, color: macroInfo.hex } });
   let fgInfo   = $derived(getFgInfo(marketData?.fearGreed?.data ?? null));
   let fgLevels = $derived((fgInfo?.components ?? []).map(c => ({
     range: c.name, label: `${c.score} ${c.rating}`, color: fgBand(c.score).hex, desc: FG_DESC[c.name] ?? '',
@@ -221,15 +228,55 @@
         {/if}
 
         <!-- Macro Regime (FRED) -->
-        {#if macroInfo}
-          <div class="bg-surface-800 px-3 py-2 flex flex-col gap-0.5 cursor-default min-w-0"
-            use:tipAction={() => ({ ...TIPS.macro, current: { value: macroInfo.value, label: macroInfo.label, color: macroInfo.hex } })}>
+        {#if macroInfo && macroPanel}
+          <button class="relative bg-surface-800 hover:bg-surface-700/60 transition-colors px-3 py-2 flex flex-col gap-0.5 min-w-0 text-left"
+            aria-expanded={showMacro} aria-controls="macro-panel" onclick={() => showMacro = !showMacro}>
+            {@render tileHeader(macroInfo, 'Macro · 10Y–2Y')}
+            {#if macroInfo.sub}<span class="text-[12px] text-text-muted font-mono sm:truncate max-w-full">{macroInfo.sub}</span>{/if}
+            <span class="absolute right-3 top-2 text-xs text-text-muted transition-transform {showMacro ? 'rotate-180' : ''}">▾</span>
+          </button>
+        {:else if macroInfo}
+          <div class="bg-surface-800 px-3 py-2 flex flex-col gap-0.5 cursor-default min-w-0" use:tipAction={macroTip}>
             {@render tileHeader(macroInfo, 'Macro · 10Y–2Y')}
             {#if macroInfo.sub}<span class="text-[12px] text-text-muted font-mono sm:truncate">{macroInfo.sub}</span>{/if}
           </div>
         {/if}
 
       </div>
+
+      {#if showMacro && macroPanel && macroInfo}
+        <div id="macro-panel" class="mb-3 border border-border/60 rounded-lg bg-surface-800/60 px-4 py-3">
+          {#if releases.length}
+            <p class="text-[13px] text-text-muted flex flex-wrap gap-x-5 gap-y-1">
+              <span class="text-xs font-semibold uppercase tracking-wider">Coming up</span>
+              {#each releases as r (r.key)}
+                <span>{r.label} <span class="text-text-primary font-semibold">{inDays(r.days)}</span> ({shortDay(r.date)})</span>
+              {/each}
+            </p>
+          {/if}
+          <div class="grid sm:grid-cols-2 xl:grid-cols-4 gap-x-8 gap-y-4 mt-3">
+            {#each macroPanel.groups as g (g.title)}
+              <section class="min-w-0">
+                <h3 class="text-xs font-semibold text-text-muted uppercase tracking-wider border-b border-border/40 pb-1">{g.title}</h3>
+                {#each g.rows as r (r.key)}
+                  <div class="py-2">
+                    <div class="flex items-baseline justify-between gap-3">
+                      <span class="text-[13px] text-text-secondary">{r.label}</span>
+                      <span class="text-sm font-mono font-semibold text-text-primary shrink-0">{r.value}</span>
+                    </div>
+                    <div class="flex justify-between gap-3 text-[12px] text-text-muted"><span>{r.date}</span>{#if r.compare}<span class="text-right">{r.compare}</span>{/if}</div>
+                    <p class="text-[12px] text-text-muted mt-0.5">{r.note}</p>
+                  </div>
+                {/each}
+              </section>
+            {/each}
+          </div>
+          <p class="mt-2 pt-2 border-t border-border/40 text-[12px] text-text-muted">
+            For information: these numbers do not change the scores, except the
+            <span class="underline decoration-dotted cursor-help" use:tipAction={macroTip}>Fed rate, 10Y–2Y gap and credit spread</span>. Source: FRED.
+          </p>
+        </div>
+      {/if}
     {/if}
   </div>
 </div>

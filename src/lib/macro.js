@@ -7,7 +7,14 @@ export const FRED_SERIES = ['CPIAUCSL', 'FEDFUNDS', 'UNRATE', 'T10Y2Y', 'BAMLH0A
 
 // BAMLH0A0HYM2 (HY credit spread) is daily and needs ~20 trading days of
 // history for the Δ20d stress rule; the rest need 13 (a year of monthly CPI).
-export const SERIES_LIMIT = { BAMLH0A0HYM2: 30 };
+// Shown in the Macro panel only (macroPanel.js), never in a score.
+export const PANEL_SERIES = ['DGS2', 'DGS10', 'DFII10', 'CPILFESL', 'PPIFIS', 'PAYEMS', 'ICSA', 'M2SL', 'WALCL'];
+
+// Two years of months give "a year ago" for a yearly change; daily and weekly series need a year.
+export const SERIES_LIMIT = {
+  BAMLH0A0HYM2: 30, CPIAUCSL: 26, CPILFESL: 26, PPIFIS: 26, M2SL: 26,
+  DGS2: 270, DGS10: 270, DFII10: 270, ICSA: 56, WALCL: 56,
+};
 
 // FRED marks missing observations with the string '.' (weekends/holidays on
 // daily series like T10Y2Y). Returns [{ date, value }] newest-first.
