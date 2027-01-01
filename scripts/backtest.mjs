@@ -17,7 +17,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { TD_DAILY_BARS, tdValuesToCandles } from '../src/lib/candles.js';
 import { computeChartAnchors } from '../src/lib/chartAnchors.js';
-import { HARDCODED_DEFAULTS, HARDCODED_ETFS } from '../src/lib/defaultLists.js';
+import { HARDCODED_ETFS } from '../src/lib/defaultLists.js';
 import { computeEtfSignals } from '../src/lib/etf.js';
 import { computeRelativeStrength, emaArray, realizedVol, resampleWeekly } from '../src/lib/indicators.js';
 import { detectMarketRegime } from '../src/lib/macro.js';
@@ -34,7 +34,9 @@ const LEVERAGED = new Set(['SOXL', 'TQQQ']);
 // (UTX trades as RTX; DD left out, its merger and splits broke the series).
 export const DOW_2016 = ['AAPL', 'AXP', 'BA', 'CAT', 'CSCO', 'CVX', 'DIS', 'GE', 'GS', 'HD', 'IBM', 'INTC', 'JNJ', 'JPM', 'KO',
   'MCD', 'MMM', 'MRK', 'MSFT', 'NKE', 'PFE', 'PG', 'RTX', 'TRV', 'UNH', 'V', 'VZ', 'WMT', 'XOM'];
-export const WATCHLIST = HARDCODED_DEFAULTS.map(t => t.symbol);
+// The default list as it was when the backtests ran. Fixed on purpose: watchlist.json
+// can grow without changing past results.
+export const WATCHLIST = ['AAPL', 'AVGO', 'CRDO', 'NET', 'RKLB', 'LLY', 'MRVL', 'AMZN', 'GOOGL', 'TSLA', 'HOOD', 'NVDA', 'SOFI', 'AAOI'];
 const PROXIES = [...new Set(HARDCODED_ETFS.map(e => e.proxy))];
 
 export const mean = (a) => a.reduce((s, v) => s + v, 0) / a.length;
