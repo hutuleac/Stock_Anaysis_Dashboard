@@ -2,6 +2,11 @@
 
 All notable changes to the Stock Analysis Dashboard. Newest first. The version badge in the app header is read from `package.json`: the minor number moves for each feature round, and patch releases don't change the badge.
 
+## v0.39.1 (2027-01-01): ten more default stocks
+
+- PLTR, TSM, FTNT, SKM, SNOW, CRWD, ANT, SPCX, PANW and CBRS join the default list and the published snapshot. A list already saved in your browser stays as it is.
+- The backtests keep the 14 stocks they were run on.
+
 ## v0.39.0 (2027-01-01): a plan for getting out
 
 - **My positions.** Press "I bought this" on a stock, and its exit plan is fixed: a first stop that never moves down, a trailing stop behind the highest close, and a review when time passes without a gain or the company gets worse. The list sits above the scans, most urgent first, with optional notifications. Kept in this browser only.

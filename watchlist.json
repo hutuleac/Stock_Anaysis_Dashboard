@@ -12,5 +12,15 @@
   {"symbol":"HOOD","name":"Robinhood Markets","sector":"Financial Services","sectorETF":"XLF"},
   {"symbol":"NVDA","name":"NVIDIA Corporation","sector":"Technology","sectorETF":"XLK"},
   {"symbol":"SOFI","name":"SoFi Technologies","sector":"Financial Services","sectorETF":"XLF"},
-  {"symbol":"AAOI","name":"Applied Optoelectronics","sector":"Technology","sectorETF":"XLK"}
+  {"symbol":"AAOI","name":"Applied Optoelectronics","sector":"Technology","sectorETF":"XLK"},
+  {"symbol":"PLTR","name":"Palantir Technologies","sector":"Technology","sectorETF":"XLK"},
+  {"symbol":"TSM","name":"Taiwan Semiconductor","sector":"Technology","sectorETF":"XLK"},
+  {"symbol":"FTNT","name":"Fortinet Inc","sector":"Technology","sectorETF":"XLK"},
+  {"symbol":"SKM","name":"SK Telecom","sector":"Communication Services","sectorETF":"XLC"},
+  {"symbol":"SNOW","name":"Snowflake Inc","sector":"Technology","sectorETF":"XLK"},
+  {"symbol":"CRWD","name":"CrowdStrike Holdings","sector":"Technology","sectorETF":"XLK"},
+  {"symbol":"ANT","name":"Anthropic PBC","sector":"Technology","sectorETF":"XLK"},
+  {"symbol":"SPCX","name":"Space Exploration Technologies","sector":"Communication Services","sectorETF":"XLC"},
+  {"symbol":"PANW","name":"Palo Alto Networks","sector":"Technology","sectorETF":"XLK"},
+  {"symbol":"CBRS","name":"Cerebras Systems","sector":"Technology","sectorETF":"XLK"}
 ]
