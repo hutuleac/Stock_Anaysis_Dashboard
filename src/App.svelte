@@ -741,6 +741,13 @@
     // First run with keys set: nothing cached to show, so load instead of
     // leaving a table of NO DATA until the user finds the Refresh button.
     else if (getApiKey() && !lastRefreshed) handleRefresh();
+    // Already refreshed live: the Macro numbers still come from the site's own file, so load them (no keys, no quota).
+    else if (marketContextData) fetchMacroContext().then(ctx => {
+      if (!ctx.panel || !marketContextData) return;
+      macroCtx = ctx;
+      marketContextData.macro = ctx.regime ?? marketContextData.macro;
+      marketContextData.macroPanel = ctx.panel;
+    }).catch(() => { /* keeps what was cached */ });
 
     // One-time-per-load cleanup: drop cached quotes/candles/fundamentals/news for
     // symbols no longer in the watchlist or ETF proxy list. Prevents the
