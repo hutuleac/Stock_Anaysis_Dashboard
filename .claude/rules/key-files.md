@@ -26,6 +26,7 @@ src/lib/
   companySummary.js   — opened row's summary: headline + Quality / Valuation / Growth / Main risk (pure)
   pastFalls.js        — deepest fall / recovery / count of 30%+ falls from daily closes (pure)
   longReturns.js      — price change over 1/5/10 years, and the "Against SPY" row (pure)
+  macroPanel.js       — Macro panel: rates / inflation / jobs / money rows, next release dates (pure; display-only)
   listMoves.js        — how many separate bets the watchlist is, from cached daily closes (pure)
   listLog.js          — how that number changed: your edits vs the market (pure; localStorage `listLog`, per browser)
   companyChanges.js   — Today strip, first line: updateLog / groupChanges (new report, Quality gate, profit/revenue turning)
@@ -54,7 +55,7 @@ src/lib/
     PriceChart.svelte       — candlestick + MACD/RSI/BB sub-panes
     FundamentalsBar.svelte  — all indicators displayed inline
     ThesisSummary.svelte    — plain-English score explanation
-    MarketContextBar.svelte — 4 tiles: Volatility / SPY / F&G / Macro; rotation, breadth, BTC in the SPY tile's hover card
+    MarketContextBar.svelte — 4 tiles: Volatility / SPY / F&G / Macro (tap Macro for the panel); rotation, breadth, BTC in the SPY tile's hover card
     DipRadar.svelte         — Dip Hunter collapsible watchlist-scan panel
     SetupRadar.svelte       — Setup Radar panel (radar.js)
     LongTermScanPanel.svelte — Long-Term Setup watchlist scan (longTermSetup.js)
@@ -71,5 +72,5 @@ src/lib/
     positions.svelte.js     — stocks the user owns + their fixed exit plan (localStorage `positions`)
     prompts.svelte.js       — AI prompt templates (localStorage, seeded from DEFAULT_TEMPLATES)
     tooltip.svelte.js
-tests/                — 46 files, 705 tests (~1s). One test file per lib module, same basename.
+tests/                — 47 files, 717 tests (~1s). One test file per lib module, same basename.
 ```

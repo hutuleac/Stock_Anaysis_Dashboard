@@ -152,9 +152,9 @@ The score is built for a months-to-years horizon: fundamentals lead (55% — PEG
 
 | Provider | Free limit | The scheduled job uses | Your Refresh uses |
 |---|---|---|---|
-| [Finnhub](https://finnhub.io/register) | 60 calls/min | ~140 at close, ~40 intraday | ~26 price calls (~34 s) |
-| [TwelveData](https://twelvedata.com/register) | 800/day · 8/min | ~26 at close | 0 (price history comes from the snapshot) |
-| [FRED](https://fred.stlouisfed.org/docs/api/api_key.html) | 120/min | 5 per deploy | 0 |
+| [Finnhub](https://finnhub.io/register) | 60 calls/min | ~200 at close, ~50 intraday | ~26 price calls (~34 s) |
+| [TwelveData](https://twelvedata.com/register) | 800/day · 8/min | ~57 at close | 0 (price history comes from the snapshot) |
+| [FRED](https://fred.stlouisfed.org/docs/api/api_key.html) | 120/min | 17 per deploy | 0 |
 
 ---
 
