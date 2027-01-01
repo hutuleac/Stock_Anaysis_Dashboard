@@ -2,6 +2,14 @@
 
 All notable changes to the Stock Analysis Dashboard. Newest first. The version badge in the app header is read from `package.json`: the minor number moves for each feature round, and patch releases don't change the badge.
 
+## v0.39.0 (2027-01-01): a plan for getting out
+
+- **My positions.** Press "I bought this" on a stock, and its exit plan is fixed: a first stop that never moves down, a trailing stop behind the highest close, and a review when time passes without a gain or the company gets worse. The list sits above the scans, most urgent first, with optional notifications. Kept in this browser only.
+- **Levels that fit the stock and the holding time.** Entry & Risk now has Weeks and Months, a stop sized to the stock's normal weekly move (at most 15% away), and how often that stock reached such a stop before. The old stop moved down with the price, so it could never be hit.
+- **R:R is no longer green or red.** A stock far below its old high always looked good, and a fixed target added nothing in the test.
+- The next report date shows on open positions only.
+- **Two new tests.** `npm run backtest:exit`: stops made the worst trades smaller on large US companies without raising returns; on jumpy growth stocks they also cost part of the gains. `npm run backtest:short`: no reading passed the mark over 2 to 13 weeks, so no score changed.
+
 ## v0.38.3 (2026-12-26): fear no longer promotes a stock
 
 - **Extreme market fear no longer lifts WATCHLIST to QUALITY + TIMING.** Tested on the S&P 100 since 2016 (`npm run backtest:fear`), the lifted stocks did no better than the rest. Fear & Greed stays on screen and still counts inside the Timing score.

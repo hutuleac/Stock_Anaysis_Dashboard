@@ -27,6 +27,8 @@
   import DipRadar from './lib/components/DipRadar.svelte';
   import LongTermScanPanel from './lib/components/LongTermScanPanel.svelte';
   import ScanSummary from './lib/components/ScanSummary.svelte';
+  import PositionsPanel from './lib/components/PositionsPanel.svelte';
+  import { setPositionsDemo } from './lib/stores/positions.svelte.js';
   import ListMoves from './lib/components/ListMoves.svelte';
   import EtfDashboard from './lib/components/EtfDashboard.svelte';
   import { getUniqueProxies, setEtfProxyData, setEtfSpyCloses, requestEtfExpand } from './lib/stores/etflist.svelte.js';
@@ -74,6 +76,7 @@
     void [lastRefreshed, inFlight, isDemoMode];
     return listMoves(Object.fromEntries(getSymbols().map(s => [s, cachedDailyCloses(s)])), cachedDailyCloses('SPY'));
   });
+  $effect(() => { setPositionsDemo(isDemoMode); });
   // Remembered per browser, never in demo mode or halfway through a refresh.
   let listLog = $state.raw((() => { try { const l = JSON.parse(localStorage.getItem('listLog')); return Array.isArray(l) ? l : []; } catch { return []; } })());
   $effect(() => {
@@ -885,6 +888,8 @@
 
     <HighlightsStrip marketData={marketContextData} ready={!isDemoMode && !inFlight && !!lastRefreshed} onNavigate={handleHighlightNav} />
 
+    <!-- Mounted in both views: it also sends the notifications. -->
+    <PositionsPanel show={activeView === 'stocks'} ready={!isDemoMode && !inFlight && !!lastRefreshed} onNavigate={handleHighlightNav} />
     {#if activeView === 'stocks'}
       <ScanSummary marketData={marketContextData} {moves} active={openScan} onSelect={selectScan} />
       {#if openScan === 'setups'}<SetupRadar bind:collapsed={() => false, (v) => v && closeScan()} />{/if}

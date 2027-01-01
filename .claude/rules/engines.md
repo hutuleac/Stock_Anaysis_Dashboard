@@ -6,6 +6,10 @@ paths:
   - "src/lib/radar.js"
   - "src/lib/dip.js"
   - "src/lib/entryPlan.js"
+  - "src/lib/exitPlan.js"
+  - "src/lib/stores/positions.svelte.js"
+  - "scripts/backtest-exit.mjs"
+  - "scripts/backtest-short.mjs"
   - "src/lib/valuation.js"
   - "src/lib/components/SetupRadar.svelte"
   - "src/lib/components/DipRadar.svelte"
@@ -34,7 +38,17 @@ paths:
 - **Bollinger Bands(20,2):** Population std dev (÷period). Matches TradingView.
 - **ADX(14):** Full Wilder-smoothed +DM/−DM/TR pipeline. Final ADX is the Wilder RMA (average) of DX, bounded [0,100] — NOT the running sum (that bug inflated it ~period×; fixed v0.10).
 - **Stochastic(14,3,3):** Raw %K, 3-bar SMA for %D, crossover on sign change.
-- **Display-only signals (v0.12), all in `computeIndicatorsFromCandles` unless noted:** `computeEmaStack` (BULL STACK/BROKEN), `computeOversoldConfluence` (RSI<35 + price ≤ lower BB), `priceReturn`→`roc20`/`roc60`, daily `atr` (EntryPanel shows it as one "a normal day's move" line). `proximityTo52wHigh` runs at display time off the Finnhub `52WeekHigh` metric. EntryPanel's suggested stop uses **weekly** ATR (`data.weekly.atr`), entry − 2×ATR; R:R = (target − entry)/(entry − stop), target = `anchors.fib.swingHigh` when above entry — all in `entryPlan.js`. Position Size (2% rule, beta-adjusted) and the portfolio-value setting were removed in v0.26 — don't reintroduce.
+- **Display-only signals (v0.12), all in `computeIndicatorsFromCandles` unless noted:** `computeEmaStack` (BULL STACK/BROKEN), `computeOversoldConfluence` (RSI<35 + price ≤ lower BB), `priceReturn`→`roc20`/`roc60`, daily `atr` (EntryPanel shows it as one "a normal day's move" line). `proximityTo52wHigh` runs at display time off the Finnhub `52WeekHigh` metric. EntryPanel's stop uses **weekly** ATR (`data.weekly.atr`) through `stopDistance` (exitPlan.js); R:R = (target − entry)/(entry − stop), target = `anchors.fib.swingHigh` when above entry — all in `entryPlan.js`. Position Size (2% rule, beta-adjusted) and the portfolio-value setting were removed in v0.26 — don't reintroduce.
+
+## Exit plans (exitPlan.js, v0.39)
+
+- `PLANS`: weeks = 1.5× weekly ATR, review at 21 trading days; months = 2×, review at 42; both trail 3× below the highest close; first stop at most `MAX_STOP` (15%) away. **Change them only after `npm run backtest:exit`**, which runs the same `walkExit`.
+- A position is fixed when added: entry, stop, trailing distance and `ref` (the close before the purchase, used to spot splits: that close only changes when the series is re-adjusted). Everything else is recomputed from the daily bars + quote, so nothing has to be saved at each refresh. The time limit is a flag, not an exit: the stop keeps being followed.
+- `readPosition` states: stop / trail (crossed) > company (Quality, profit or revenue worse than when it was added) > time > near (one daily ATR away) > ok. It reports the user's own plan and never says sell. Red, amber and orange are allowed here: they are facts about the user's stop, not signals.
+- The first position turns auto-refresh on (15 min) when the user never chose. `PositionsPanel` stays mounted in the ETFs view (`show`), because it sends the notifications. Nothing runs while the page is closed; the text points to a stop order at the broker.
+- Stocks only: ETF prices are US proxies in USD. No position size.
+- **Backtest outcome (S&P 100 of 2016, purchases on ordinary dates):** both plans pass the mark set before the first run at 63 days, its main length (21 and 126 are exploratory; the plans were put together after that run): smaller worst trades, no lower return when the money went to SPY. Not higher returns. On the watchlist the worst trades shrank too, but at the cost of part of the gains. The cap was added after seeing the watchlist, so it is less certain. Fixed targets added nothing, hence no colour on R:R.
+- **`npm run backtest:short`:** 14 readings at 10-63 days, none passed. Don't retune scores for short horizons on this sample.
 
 ## Setup signals (signals.js)
 

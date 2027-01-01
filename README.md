@@ -65,6 +65,10 @@ Click any row. It opens with a summary: how good the company is, how it is price
 
 <img src="docs/screenshots/02-deep-dive.png" alt="Opened stock: a summary of quality, valuation, growth, main risk, past falls and the index, then the chart, Entry and Risk, setups" width="100%"/>
 
+### "When do I get out?"
+
+Pick **Weeks** or **Months** and the panel shows a stop sized to how much that stock normally moves, never more than 15% away. Press **I bought this**, and the plan is fixed: the stop never moves down, a trailing stop follows the price up, and the position asks for a review when time passes without a gain or the company gets worse. **My positions** at the top lists them, most urgent first. It checks while the page is open, so place the same stop at your broker.
+
 ### "Is it a company worth holding?"
 
 The **Long-Term** card splits the decision into two scores that never blend: **Timing** (has the price pulled back and steadied?) and **Quality** (cash, balance sheet, profit, earnings). Every row shows how many points are left and the reading behind it. It also shows five years of revenue and a plain-English "why this score".
@@ -92,6 +96,8 @@ A dedicated view for **Ireland-domiciled UCITS ETFs**, the kind European investo
 - **Chart setups, timing and ETF scores** did no better than buying the same stock or fund in an average week.
 - **Quality and valuation rules**, rebuilt from SEC filings, did not reliably beat the average large US company.
 - **The 0–100 score**, replayed without news and sector data, did not beat that average either.
+- **Over weeks**, none of 14 readings (score, setups, momentum, RSI…) passed the mark we set before the test.
+- **Exit rules** did help with risk, not with return: on large US companies, a stop sized to the stock made the worst trades clearly smaller. On jumpy growth stocks it also cost part of the gains.
 
 So the score label and chart setups are shown in neutral colours, the "cheap good companies" list was removed, and the Today strip reports news about your companies instead of buy ideas. Use the dashboard to understand a company and size up the risk, not as a signal service.
 
@@ -181,7 +187,7 @@ npm test        # 641 unit tests, ~1 s
 ## 🔒 Privacy
 
 - **Your keys** live in your browser's localStorage and go only to Finnhub and TwelveData.
-- **Your watchlist and settings** never leave your browser.
+- **Your watchlist, positions and settings** never leave your browser.
 - **The published snapshot** (the tickers in `watchlist.json`) is public, like the site itself.
 - No analytics, no tracking, no server of our own.
 
@@ -193,7 +199,7 @@ npm test        # 641 unit tests, ~1 s
 - **🤖 Copy for AI**: turns the full reading of a ticker into a ready-to-paste prompt (editable templates in Settings), with a share-sheet button on mobile
 - **CSV export**, bulk ticker import, drag-and-drop ordering
 - **Auto-refresh** every 5 / 15 / 30 min while the market is open
-- **Notifications** when something changes in one of your companies (opt-in)
+- **Notifications** when a position reaches a point in its exit plan, or something changes in one of your companies (opt-in, while the page is open)
 
 ---
 

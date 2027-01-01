@@ -2,7 +2,7 @@
 // Indicators are computed locally from candles (see indicators.js).
 // Free tier: 8 credits/min, 800/day.
 
-import { candlesToTdValues, TD_DAILY_BARS } from '../candles.js';
+import { tdValuesToCandles, candlesToTdValues, TD_DAILY_BARS } from '../candles.js';
 import { pastFalls } from '../pastFalls.js';
 import { longReturns } from '../longReturns.js';
 import { evictStaleCache, isNetworkEnabled } from './finnhub.svelte.js';
@@ -170,6 +170,12 @@ export function cachedPastFalls(symbol) {
   const read = (s) => { try { return JSON.parse(localStorage.getItem(tdCacheKey('falls', s))).data ?? null; } catch { return null; } };
   const falls = read(symbol);
   return falls && { ...falls, spy: read('SPY')?.ret ?? null };
+}
+// The same daily bars with highs and lows, for the exit plans: { t, o, h, l, c, v } or null.
+export function cachedDailyCandles(symbol) {
+  try {
+    return demoSeries?.[symbol] ?? tdValuesToCandles(JSON.parse(localStorage.getItem(tdCacheKey('ts_1day', `${symbol}_1day_${TD_DAILY_BARS}`))).data);
+  } catch { return null; }
 }
 // The daily closes already loaded for the engines, any age: { dates, closes } or null.
 export function cachedDailyCloses(symbol) {
